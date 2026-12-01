@@ -1,0 +1,181 @@
+{
+ "metrics": [
+  {
+   "metric": "Unscoped failure@10 (149)",
+   "path": "retrieval.unscoped.retrieval_failure_rate",
+   "plain": 0.6174,
+   "table_aware": 0.6376,
+   "delta": 0.0202,
+   "better": "lower"
+  },
+  {
+   "metric": "Unscoped MRR@10",
+   "path": "retrieval.unscoped.mrr",
+   "plain": 0.1652,
+   "table_aware": 0.1994,
+   "delta": 0.0342,
+   "better": "higher"
+  },
+  {
+   "metric": "Unscoped recall@10",
+   "path": "retrieval.unscoped.recall_at_10",
+   "plain": 0.131,
+   "table_aware": 0.1084,
+   "delta": -0.0226,
+   "better": "higher"
+  },
+  {
+   "metric": "Unscoped doc-hit@10",
+   "path": "retrieval.unscoped.doc_hit_at_10",
+   "plain": 0.86,
+   "table_aware": 0.8667,
+   "delta": 0.0067,
+   "better": "higher"
+  },
+  {
+   "metric": "Scoped failure@10",
+   "path": "retrieval.scoped_reference.retrieval_failure_rate",
+   "plain": 0.3557,
+   "table_aware": 0.4094,
+   "delta": 0.0537,
+   "better": "lower"
+  },
+  {
+   "metric": "Scoped MRR@10",
+   "path": "retrieval.scoped_reference.mrr",
+   "plain": 0.3378,
+   "table_aware": 0.351,
+   "delta": 0.0132,
+   "better": "higher"
+  },
+  {
+   "metric": "Answer correctness (150)",
+   "path": "answer_correctness.rate",
+   "plain": 0.2,
+   "table_aware": 0.22,
+   "delta": 0.02,
+   "better": "higher"
+  },
+  {
+   "metric": "Correct on attempted",
+   "path": "answer_correctness.rate_on_attempted",
+   "plain": 0.8108,
+   "table_aware": 0.825,
+   "delta": 0.0142,
+   "better": "higher"
+  },
+  {
+   "metric": "False abstention (150)",
+   "path": "abstention.false_abstention_rate",
+   "plain": 0.7533,
+   "table_aware": 0.7333,
+   "delta": -0.02,
+   "better": "lower"
+  },
+  {
+   "metric": "Correct abstention (50 nulls)",
+   "path": "abstention.correct_abstention_rate",
+   "plain": 0.98,
+   "table_aware": 1.0,
+   "delta": 0.02,
+   "better": "higher"
+  },
+  {
+   "metric": "Faithfulness (RAGAS)",
+   "path": "ragas.faithfulness",
+   "plain": 0.8934,
+   "table_aware": 0.8627,
+   "delta": -0.0307,
+   "better": "higher"
+  },
+  {
+   "metric": "Answer relevance (RAGAS)",
+   "path": "ragas.answer_relevancy",
+   "plain": 0.8528,
+   "table_aware": 0.8579,
+   "delta": 0.0051,
+   "better": "higher"
+  },
+  {
+   "metric": "RAGAS rows scored",
+   "path": "ragas.rows_scored",
+   "plain": 37,
+   "table_aware": 40,
+   "delta": 3,
+   "better": null
+  },
+  {
+   "metric": "ALCE citation precision (macro)",
+   "path": "citations.alce_answerable.precision_macro",
+   "plain": 0.6919,
+   "table_aware": 0.7943,
+   "delta": 0.1024,
+   "better": "higher"
+  },
+  {
+   "metric": "ALCE citation recall (macro)",
+   "path": "citations.alce_answerable.recall_macro",
+   "plain": 0.7703,
+   "table_aware": 0.8108,
+   "delta": 0.0405,
+   "better": "higher"
+  },
+  {
+   "metric": "Gold-page citation precision (macro)",
+   "path": "citations.gold_page_precision.macro",
+   "plain": 0.5428,
+   "table_aware": 0.5563,
+   "delta": 0.0135,
+   "better": "higher"
+  },
+  {
+   "metric": "Generation cost / question ($)",
+   "path": "cost_latency.generation_cost_per_question_usd.mean",
+   "plain": 0.0012,
+   "table_aware": 0.0009,
+   "delta": -0.0003,
+   "better": "lower"
+  },
+  {
+   "metric": "Generation latency mean (s)",
+   "path": "cost_latency.generation_latency_s.mean",
+   "plain": 0.6471,
+   "table_aware": 0.6886,
+   "delta": 0.0415,
+   "better": "lower"
+  }
+ ],
+ "paired_correctness": {
+  "both_correct": 19,
+  "only_plain": [
+   "financebench_id_00460",
+   "financebench_id_00684",
+   "financebench_id_00839",
+   "financebench_id_00859",
+   "financebench_id_01482",
+   "financebench_id_01488",
+   "financebench_id_03531",
+   "financebench_id_03718",
+   "financebench_id_04209",
+   "financebench_id_05915",
+   "financebench_id_08286"
+  ],
+  "only_table_aware": [
+   "financebench_id_00070",
+   "financebench_id_00080",
+   "financebench_id_00995",
+   "financebench_id_01351",
+   "financebench_id_02049",
+   "financebench_id_03031",
+   "financebench_id_03471",
+   "financebench_id_03882",
+   "financebench_id_04171",
+   "financebench_id_04254",
+   "financebench_id_04700",
+   "financebench_id_05718",
+   "financebench_id_07661",
+   "financebench_id_09724"
+  ],
+  "neither": 106
+ }
+}

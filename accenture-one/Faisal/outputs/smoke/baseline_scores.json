@@ -1,0 +1,194 @@
+{
+  "run": "smoke",
+  "generated_at": "2026-12-01T20:42:53Z",
+  "seconds": 34.0,
+  "config": {
+    "corpus": "FinanceBench open sample, 84 filings",
+    "dataset_commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+    "chunking": {
+      "strategy": "plain",
+      "max_chars": 1200,
+      "overlap_chars": 200
+    },
+    "chunks": 41322,
+    "embedder": "BAAI/bge-small-en-v1.5",
+    "k": 10,
+    "scope": "none (all filings)",
+    "generation": {
+      "model": "gemini-3.5-flash-lite",
+      "style": "inline",
+      "template": "INLINE_TEMPLATE",
+      "temperature": 0,
+      "max_tokens": 1024
+    },
+    "judge": {
+      "model": "gemini-3.8-flash",
+      "temperature": 0
+    },
+    "model_roles": {
+      "family": "google",
+      "embeddings": "BAAI/bge-small-en-v1.5",
+      "generation": "gemini-3.5-flash-lite",
+      "judging": "gemini-3.8-flash",
+      "extraction": "gemini-3.5-flash-lite"
+    },
+    "ragas_version": "0.4.1",
+    "abstention": {
+      "exact": "Not stated in the provided sources.",
+      "markers": [
+        "not stated",
+        "not specified",
+        "not mentioned",
+        "not provided",
+        "not included",
+        "does not state",
+        "do not state",
+        "does not specify",
+        "does not mention",
+        "does not contain",
+        "do not contain",
+        "no information",
+        "cannot be determined",
+        "cannot answer",
+        "unable to answer",
+        "insufficient information"
+      ]
+    }
+  },
+  "inputs_sha256": {
+    "golden_dataset.jsonl": "488b0467cf73e662607b4b5de5836b25bbd244b06242c971f385406cbf9aecfd",
+    "qrels.json": "83db02650b35a6921855197b9a4a569b90ca19edcc01bf93fce7eb884e142ef0",
+    "chunks": "a826869ff9352b96ac4aaddf14cc68febfa41b8c486248c6d0fb7593127ac0f1"
+  },
+  "counts": {
+    "questions": 5,
+    "answerable": 3,
+    "null": 2
+  },
+  "retrieval": {
+    "unscoped": {
+      "k": 10,
+      "queries": 3,
+      "retrieval_failure_rate": 1.0,
+      "hit_rate": 0.0,
+      "recall_at_10": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_10": 0.0,
+      "doc_hit_at_10": 1.0,
+      "uncovered": 0,
+      "retrieval_failure_rate_all": 1.0,
+      "mrr_all": 0.0
+    },
+    "scoped_reference": {
+      "k": 10,
+      "queries": 3,
+      "retrieval_failure_rate": 1.0,
+      "hit_rate": 0.0,
+      "recall_at_10": 0.0,
+      "mrr": 0.0,
+      "ndcg_at_10": 0.0,
+      "doc_hit_at_10": 1.0,
+      "uncovered": 0,
+      "retrieval_failure_rate_all": 1.0,
+      "mrr_all": 0.0
+    }
+  },
+  "answer_correctness": {
+    "correct": 0,
+    "of": 3,
+    "rate": 0.0,
+    "rate_on_attempted": null,
+    "judge_failures": [],
+    "judge_grounded_rate": 1.0,
+    "note": "abstentions and judge failures count as incorrect"
+  },
+  "ragas": {
+    "rows_scored": 0,
+    "rows_excluded_abstained": 3,
+    "rows_excluded_nonfinite": [],
+    "faithfulness": null,
+    "answer_relevancy": null,
+    "skipped": false
+  },
+  "citations": {
+    "alce_answerable": {
+      "answers_scored": 0,
+      "citations_scored": 0,
+      "precision_macro": null,
+      "precision_micro": null,
+      "recall_macro": null
+    },
+    "alce_all_answered": {
+      "answers_scored": 0,
+      "citations_scored": 0,
+      "precision_macro": null,
+      "precision_micro": null,
+      "recall_macro": null
+    },
+    "gold_page_precision": {
+      "answers_with_citations": 0,
+      "macro": null,
+      "micro": null,
+      "uncited_answers": 0
+    }
+  },
+  "abstention": {
+    "correct_abstention_rate": 1.0,
+    "correct_abstentions": 2,
+    "of_nulls": 2,
+    "by_null_type": {
+      "wrong_fiscal_year": {
+        "abstained": 2,
+        "of": 2
+      }
+    },
+    "false_abstention_rate": 1.0,
+    "signals": {
+      "exact": 5
+    },
+    "null_detection": {
+      "null_queries": 2,
+      "answerable_queries": 3,
+      "abstain_precision": 0.4,
+      "abstain_recall": 1.0,
+      "false_answer_rate": 0.0
+    }
+  },
+  "cost_latency": {
+    "generation_cost_per_question_usd": {
+      "mean": 0.001,
+      "total": 0.005
+    },
+    "generation_latency_s": {
+      "mean": 0.9928,
+      "median": 0.919,
+      "p95": 1.005,
+      "measured": 5
+    },
+    "retrieval_latency_s": {
+      "mean": 0.0529,
+      "median": 0.0505
+    },
+    "this_run_live_calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "live_calls": 4,
+        "cache_hits": 1,
+        "prompt_tokens": 13273,
+        "completion_tokens": 28,
+        "failed_attempts": 0,
+        "live_cost_usd": 0.0041
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "live_calls": 2,
+        "cache_hits": 1,
+        "prompt_tokens": 6587,
+        "completion_tokens": 121,
+        "failed_attempts": 0,
+        "live_cost_usd": 0.0054
+      }
+    ],
+    "spend_report": "live calls this process: $0.0094 (cap $12.00)\nthis run, estimated   est. $0.00 over 0 models\nkey budget: not shown in the committed output"
+  }
+}
