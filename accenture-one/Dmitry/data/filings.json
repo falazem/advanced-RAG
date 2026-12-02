@@ -1,0 +1,758 @@
+{
+  "3M_2018_10K": {
+    "doc_id": "3M_2018_10K",
+    "company": "3M",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "3M_2022_10K": {
+    "doc_id": "3M_2022_10K",
+    "company": "3M",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "3M_2023Q2_10Q": {
+    "doc_id": "3M_2023Q2_10Q",
+    "company": "3M",
+    "fiscal_year": 2023,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "ACTIVISIONBLIZZARD_2019_10K": {
+    "doc_id": "ACTIVISIONBLIZZARD_2019_10K",
+    "company": "Activision Blizzard",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Communication Services"
+  },
+  "ADOBE_2015_10K": {
+    "doc_id": "ADOBE_2015_10K",
+    "company": "Adobe",
+    "fiscal_year": 2015,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "ADOBE_2016_10K": {
+    "doc_id": "ADOBE_2016_10K",
+    "company": "Adobe",
+    "fiscal_year": 2016,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "ADOBE_2017_10K": {
+    "doc_id": "ADOBE_2017_10K",
+    "company": "Adobe",
+    "fiscal_year": 2017,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "ADOBE_2022_10K": {
+    "doc_id": "ADOBE_2022_10K",
+    "company": "Adobe",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "AES_2022_10K": {
+    "doc_id": "AES_2022_10K",
+    "company": "AES Corporation",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Utilities"
+  },
+  "AMAZON_2017_10K": {
+    "doc_id": "AMAZON_2017_10K",
+    "company": "Amazon",
+    "fiscal_year": 2017,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "AMAZON_2019_10K": {
+    "doc_id": "AMAZON_2019_10K",
+    "company": "Amazon",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "AMCOR_2020_10K": {
+    "doc_id": "AMCOR_2020_10K",
+    "company": "Amcor",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Materials"
+  },
+  "AMCOR_2022_8K_dated-2022-07-01": {
+    "doc_id": "AMCOR_2022_8K_dated-2022-07-01",
+    "company": "Amcor",
+    "fiscal_year": 2022,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2022-07-01",
+    "sector": "Materials"
+  },
+  "AMCOR_2023Q2_10Q": {
+    "doc_id": "AMCOR_2023Q2_10Q",
+    "company": "Amcor",
+    "fiscal_year": 2023,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Materials"
+  },
+  "AMCOR_2023Q4_EARNINGS": {
+    "doc_id": "AMCOR_2023Q4_EARNINGS",
+    "company": "Amcor",
+    "fiscal_year": 2023,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 4,
+    "filing_date": null,
+    "sector": "Materials"
+  },
+  "AMCOR_2023_10K": {
+    "doc_id": "AMCOR_2023_10K",
+    "company": "Amcor",
+    "fiscal_year": 2023,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Materials"
+  },
+  "AMD_2015_10K": {
+    "doc_id": "AMD_2015_10K",
+    "company": "AMD",
+    "fiscal_year": 2015,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "AMD_2022_10K": {
+    "doc_id": "AMD_2022_10K",
+    "company": "AMD",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "AMERICANEXPRESS_2022_10K": {
+    "doc_id": "AMERICANEXPRESS_2022_10K",
+    "company": "American Express",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "AMERICANWATERWORKS_2020_10K": {
+    "doc_id": "AMERICANWATERWORKS_2020_10K",
+    "company": "American Water Works",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Utilities"
+  },
+  "AMERICANWATERWORKS_2021_10K": {
+    "doc_id": "AMERICANWATERWORKS_2021_10K",
+    "company": "American Water Works",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Utilities"
+  },
+  "AMERICANWATERWORKS_2022_10K": {
+    "doc_id": "AMERICANWATERWORKS_2022_10K",
+    "company": "American Water Works",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Utilities"
+  },
+  "BESTBUY_2017_10K": {
+    "doc_id": "BESTBUY_2017_10K",
+    "company": "Best Buy",
+    "fiscal_year": 2017,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "BESTBUY_2019_10K": {
+    "doc_id": "BESTBUY_2019_10K",
+    "company": "Best Buy",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "BESTBUY_2023_10K": {
+    "doc_id": "BESTBUY_2023_10K",
+    "company": "Best Buy",
+    "fiscal_year": 2023,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "BESTBUY_2024Q2_10Q": {
+    "doc_id": "BESTBUY_2024Q2_10Q",
+    "company": "Best Buy",
+    "fiscal_year": 2024,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "BLOCK_2016_10K": {
+    "doc_id": "BLOCK_2016_10K",
+    "company": "Block",
+    "fiscal_year": 2016,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "BLOCK_2020_10K": {
+    "doc_id": "BLOCK_2020_10K",
+    "company": "Block",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "BOEING_2018_10K": {
+    "doc_id": "BOEING_2018_10K",
+    "company": "Boeing",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "BOEING_2022_10K": {
+    "doc_id": "BOEING_2022_10K",
+    "company": "Boeing",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "COCACOLA_2017_10K": {
+    "doc_id": "COCACOLA_2017_10K",
+    "company": "Coca-Cola",
+    "fiscal_year": 2017,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "COCACOLA_2021_10K": {
+    "doc_id": "COCACOLA_2021_10K",
+    "company": "Coca-Cola",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "COCACOLA_2022_10K": {
+    "doc_id": "COCACOLA_2022_10K",
+    "company": "Coca-Cola",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "CORNING_2020_10K": {
+    "doc_id": "CORNING_2020_10K",
+    "company": "Corning",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "CORNING_2021_10K": {
+    "doc_id": "CORNING_2021_10K",
+    "company": "Corning",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "CORNING_2022_10K": {
+    "doc_id": "CORNING_2022_10K",
+    "company": "Corning",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "COSTCO_2021_10K": {
+    "doc_id": "COSTCO_2021_10K",
+    "company": "Costco",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "CVSHEALTH_2018_10K": {
+    "doc_id": "CVSHEALTH_2018_10K",
+    "company": "CVS Health",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "CVSHEALTH_2022_10K": {
+    "doc_id": "CVSHEALTH_2022_10K",
+    "company": "CVS Health",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "FOOTLOCKER_2022_8K_dated-2022-05-20": {
+    "doc_id": "FOOTLOCKER_2022_8K_dated-2022-05-20",
+    "company": "Foot Locker",
+    "fiscal_year": 2022,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2022-05-20",
+    "sector": "Consumer Discretionary"
+  },
+  "FOOTLOCKER_2022_8K_dated_2022-08-19": {
+    "doc_id": "FOOTLOCKER_2022_8K_dated_2022-08-19",
+    "company": "Foot Locker",
+    "fiscal_year": 2022,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2022-08-19",
+    "sector": "Consumer Discretionary"
+  },
+  "GENERALMILLS_2019_10K": {
+    "doc_id": "GENERALMILLS_2019_10K",
+    "company": "General Mills",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "GENERALMILLS_2020_10K": {
+    "doc_id": "GENERALMILLS_2020_10K",
+    "company": "General Mills",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "GENERALMILLS_2022_10K": {
+    "doc_id": "GENERALMILLS_2022_10K",
+    "company": "General Mills",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "JOHNSON_JOHNSON_2022Q4_EARNINGS": {
+    "doc_id": "JOHNSON_JOHNSON_2022Q4_EARNINGS",
+    "company": "Johnson & Johnson",
+    "fiscal_year": 2022,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 4,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "JOHNSON_JOHNSON_2022_10K": {
+    "doc_id": "JOHNSON_JOHNSON_2022_10K",
+    "company": "Johnson & Johnson",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "JOHNSON_JOHNSON_2023Q2_EARNINGS": {
+    "doc_id": "JOHNSON_JOHNSON_2023Q2_EARNINGS",
+    "company": "Johnson & Johnson",
+    "fiscal_year": 2023,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30": {
+    "doc_id": "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30",
+    "company": "Johnson & Johnson",
+    "fiscal_year": 2023,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2023-08-30",
+    "sector": "Health Care"
+  },
+  "JPMORGAN_2021Q1_10Q": {
+    "doc_id": "JPMORGAN_2021Q1_10Q",
+    "company": "JPMorgan",
+    "fiscal_year": 2021,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 1,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "JPMORGAN_2022Q2_10Q": {
+    "doc_id": "JPMORGAN_2022Q2_10Q",
+    "company": "JPMorgan",
+    "fiscal_year": 2022,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "JPMORGAN_2022_10K": {
+    "doc_id": "JPMORGAN_2022_10K",
+    "company": "JPMorgan",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "JPMORGAN_2023Q2_10Q": {
+    "doc_id": "JPMORGAN_2023Q2_10Q",
+    "company": "JPMorgan",
+    "fiscal_year": 2023,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "KRAFTHEINZ_2019_10K": {
+    "doc_id": "KRAFTHEINZ_2019_10K",
+    "company": "Kraft Heinz",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "LOCKHEEDMARTIN_2020_10K": {
+    "doc_id": "LOCKHEEDMARTIN_2020_10K",
+    "company": "Lockheed Martin",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "LOCKHEEDMARTIN_2021_10K": {
+    "doc_id": "LOCKHEEDMARTIN_2021_10K",
+    "company": "Lockheed Martin",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "LOCKHEEDMARTIN_2022_10K": {
+    "doc_id": "LOCKHEEDMARTIN_2022_10K",
+    "company": "Lockheed Martin",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Industrials"
+  },
+  "MGMRESORTS_2018_10K": {
+    "doc_id": "MGMRESORTS_2018_10K",
+    "company": "MGM Resorts",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "MGMRESORTS_2020_10K": {
+    "doc_id": "MGMRESORTS_2020_10K",
+    "company": "MGM Resorts",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "MGMRESORTS_2022Q4_EARNINGS": {
+    "doc_id": "MGMRESORTS_2022Q4_EARNINGS",
+    "company": "MGM Resorts",
+    "fiscal_year": 2022,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 4,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "MGMRESORTS_2022_10K": {
+    "doc_id": "MGMRESORTS_2022_10K",
+    "company": "MGM Resorts",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "MGMRESORTS_2023Q2_10Q": {
+    "doc_id": "MGMRESORTS_2023Q2_10Q",
+    "company": "MGM Resorts",
+    "fiscal_year": 2023,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "MICROSOFT_2016_10K": {
+    "doc_id": "MICROSOFT_2016_10K",
+    "company": "Microsoft",
+    "fiscal_year": 2016,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "MICROSOFT_2023_10K": {
+    "doc_id": "MICROSOFT_2023_10K",
+    "company": "Microsoft",
+    "fiscal_year": 2023,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Information Technology"
+  },
+  "NETFLIX_2015_10K": {
+    "doc_id": "NETFLIX_2015_10K",
+    "company": "Netflix",
+    "fiscal_year": 2015,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Communication Services"
+  },
+  "NETFLIX_2017_10K": {
+    "doc_id": "NETFLIX_2017_10K",
+    "company": "Netflix",
+    "fiscal_year": 2017,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Communication Services"
+  },
+  "NIKE_2018_10K": {
+    "doc_id": "NIKE_2018_10K",
+    "company": "Nike",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "NIKE_2019_10K": {
+    "doc_id": "NIKE_2019_10K",
+    "company": "Nike",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "NIKE_2021_10K": {
+    "doc_id": "NIKE_2021_10K",
+    "company": "Nike",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "NIKE_2023_10K": {
+    "doc_id": "NIKE_2023_10K",
+    "company": "Nike",
+    "fiscal_year": 2023,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "PAYPAL_2022_10K": {
+    "doc_id": "PAYPAL_2022_10K",
+    "company": "Paypal",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Financials"
+  },
+  "PEPSICO_2021_10K": {
+    "doc_id": "PEPSICO_2021_10K",
+    "company": "PepsiCo",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "PEPSICO_2022_10K": {
+    "doc_id": "PEPSICO_2022_10K",
+    "company": "PepsiCo",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "PEPSICO_2023Q1_EARNINGS": {
+    "doc_id": "PEPSICO_2023Q1_EARNINGS",
+    "company": "PepsiCo",
+    "fiscal_year": 2023,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 1,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "PEPSICO_2023_8K_dated-2023-05-05": {
+    "doc_id": "PEPSICO_2023_8K_dated-2023-05-05",
+    "company": "PepsiCo",
+    "fiscal_year": 2023,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2023-05-05",
+    "sector": "Consumer Staples"
+  },
+  "PEPSICO_2023_8K_dated-2023-05-30": {
+    "doc_id": "PEPSICO_2023_8K_dated-2023-05-30",
+    "company": "PepsiCo",
+    "fiscal_year": 2023,
+    "doc_type": "8-K",
+    "fiscal_quarter": null,
+    "filing_date": "2023-05-30",
+    "sector": "Consumer Staples"
+  },
+  "PFIZER_2021_10K": {
+    "doc_id": "PFIZER_2021_10K",
+    "company": "Pfizer",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "Pfizer_2023Q2_10Q": {
+    "doc_id": "Pfizer_2023Q2_10Q",
+    "company": "Pfizer",
+    "fiscal_year": 2023,
+    "doc_type": "10-Q",
+    "fiscal_quarter": 2,
+    "filing_date": null,
+    "sector": "Health Care"
+  },
+  "ULTABEAUTY_2023Q4_EARNINGS": {
+    "doc_id": "ULTABEAUTY_2023Q4_EARNINGS",
+    "company": "Ulta Beauty",
+    "fiscal_year": 2023,
+    "doc_type": "EARNINGS",
+    "fiscal_quarter": 4,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "ULTABEAUTY_2023_10K": {
+    "doc_id": "ULTABEAUTY_2023_10K",
+    "company": "Ulta Beauty",
+    "fiscal_year": 2023,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Discretionary"
+  },
+  "VERIZON_2021_10K": {
+    "doc_id": "VERIZON_2021_10K",
+    "company": "Verizon",
+    "fiscal_year": 2021,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Communication Services"
+  },
+  "VERIZON_2022_10K": {
+    "doc_id": "VERIZON_2022_10K",
+    "company": "Verizon",
+    "fiscal_year": 2022,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Communication Services"
+  },
+  "WALMART_2018_10K": {
+    "doc_id": "WALMART_2018_10K",
+    "company": "Walmart",
+    "fiscal_year": 2018,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "WALMART_2019_10K": {
+    "doc_id": "WALMART_2019_10K",
+    "company": "Walmart",
+    "fiscal_year": 2019,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  },
+  "WALMART_2020_10K": {
+    "doc_id": "WALMART_2020_10K",
+    "company": "Walmart",
+    "fiscal_year": 2020,
+    "doc_type": "10-K",
+    "fiscal_quarter": null,
+    "filing_date": null,
+    "sector": "Consumer Staples"
+  }
+}
