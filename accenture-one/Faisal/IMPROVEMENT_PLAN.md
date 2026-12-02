@@ -1,189 +1,414 @@
 # FinanceBench: plan to improve the baseline
 
-Written 2026-12-01, after the plain and table-aware baselines (see `README.md`).
+Written 2026-12-01 after the plain and table-aware baselines (see `README.md`).
+Rewritten 2026-12-02 to start from Dmitry's metadata-filtered run
+(`../Dmitry/README.md`), and to correct the diagnosis after a closer look at
+the per-question data.
+
+**Target metrics:** answer correctness, false "not stated", failure@10 and
+MRR. Correct abstention on nulls is the guard: no change is kept if it buys
+correctness with confident wrong answers.
 
 ## Where we are
 
-| Metric (unscoped, all 84 filings, k = 10) | Plain | Table-aware |
+All runs use the 200-question golden set (150 answerable, 50 null), dense
+`bge-small-en-v1.5` retrieval at k = 10, `gemini-3.5-flash-lite` for
+generation and `gemini-3.8-flash` for judging.
+
+| Metric | Plain, all 84 filings | **Plain + metadata filter (baseline)** | Oracle: told the gold filing |
+|---|---|---|---|
+| Answer correctness (150) | 0.20 | **0.32** | not run |
+| False abstention ("not stated" on an answerable) | 0.75 | **0.61** | not run |
+| failure@10 (149 covered) | 0.617 | **0.403** | 0.356 |
+| MRR@10 | 0.165 | **0.296** | 0.338 |
+| Correct when it attempts an answer | 0.81 | 0.81 | — |
+| Correct abstention on nulls | 0.98 | 0.98 | — |
+| Cost / latency per question | $0.0012 / 0.71 s | $0.0015 / 1.64 s | — |
+
+The baseline is plain 1,200-character chunks with the filter at level `full`.
+Its scores are in `../Dmitry/outputs/rag_eval/plain/full/scores.json`. It fixes
+21 questions and breaks 3 against the unfiltered run (exact McNemar
+p = 0.0003).
+
+### Rerun in this workspace, both chunkings (2026-12-02)
+
+`run_filtered.py` runs Dmitry's eval unchanged, writing to
+`outputs/filtered/rag_eval/<strategy>/full/`. Both runs share one model-call
+cache in `outputs/cache/filtered/`, so the parse is identical for all 200
+questions and only the chunking differs. The two runs cost $2.49.
+
+| Metric | Dmitry's plain | **Plain, rerun (reference)** | Table-aware |
+|---|---|---|---|
+| Answer correctness (150) | 0.320 (48) | **0.313 (47)** | 0.307 (46) |
+| False abstention | 0.607 | **0.607** | 0.607 |
+| Correct abstention on nulls | 0.98 | **0.98** | 0.98 |
+| failure@10 | 0.403 | **0.403** | 0.450 |
+| MRR@10 | 0.296 | **0.299** | 0.314 |
+| Correct when it attempts | 0.81 | 0.80 | 0.78 |
+| Wrong answers (attempted, incorrect) | — | 12 | 13 |
+| Faithfulness / ALCE citation precision | 0.878 / 0.721 | 0.899 / 0.697 | 0.863 / 0.732 |
+| Cost per question / prompt tokens | $0.0015 | $0.0015 / 3,825 | $0.0013 / 3,008 |
+
+- **The baseline reproduces.** Retrieval is identical. Correctness differs by
+  one question, which is generation or judge drift at temperature 0.
+  **From here on, the reference is the plain rerun (0.313).** Every new arm
+  shares its cache, so paired tests compare like with like.
+- **Table-aware ties with plain.**
+  - **Correctness:** 47 against 46 (both 33, plain only 14, table-aware only
+    13, exact McNemar p = 1.0).
+  - **Retrieval:** hit@10 89 against 82 (p = 0.31).
+  - **Where table-aware helps:** domain-relevant questions (correctness 0.28
+    against 0.22, MRR 0.21 against 0.14), and it costs 21% fewer prompt
+    tokens.
+  - **Where plain helps:** novel-generated (0.40 against 0.34) and the
+    retrieval of metrics-generated questions.
+- **The two chunkings answer different questions correctly.** Either one gets
+  60 right (0.40), against 47 for plain alone, so they retrieve different
+  evidence. That suggests fusing both indexes as a candidate pool (Phase E3).
+  The 60 is an oracle choice and partly noise, not a reachable score.
+- **The reader problem holds with the filter on.** With a gold-page chunk in
+  the top 10, plain gets 44% right and says "not stated" on 48% (89
+  questions). Without one, it gets 13% right (61 questions).
+- **The noise floor:** two equivalent systems disagree on 27 of 150 questions.
+  Only paired tests with large discordant splits are worth acting on.
+
+## What the data says
+
+The per-question numbers below are from the unfiltered run
+(`outputs/per_question.csv`), because the filtered run's per-question file was
+not committed. The shares should carry over, since the filter changes which
+filing is searched, not how the reader behaves. Phase A re-measures them on
+the filtered run.
+
+### 1. The reader is a bigger bottleneck than we said
+
+The earlier diagnosis said generation is not the bottleneck, because the model
+is right 81% of the time when it answers. That figure is selection-biased: the
+model only attempts the easy questions.
+
+**When the evidence is retrieved** (57 questions with a gold-page chunk in the
+top 10):
+
+| Outcome | Questions | Share |
 |---|---|---|
-| Answer correctness (150) | 0.20 | 0.22 |
-| Correct when it attempts an answer | 0.81 | 0.83 |
-| False abstention: "not stated" on an answerable question | 0.75 | 0.73 |
-| failure@10 | 0.62 | 0.64 |
-| failure@10, scoped to the gold filing | 0.36 | 0.41 |
-| hit rate: any gold-page chunk in the top 10 (unscoped / scoped) | 0.38 / 0.64 | 0.36 / 0.59 |
-| Correct abstention on nulls | 0.98 | 1.00 |
+| Correct | 25 | 44% |
+| "Not stated" | 29 | 51% |
+| Wrong | 3 | 5% |
 
-This matches the FinanceBench paper, which reports that GPT-4-Turbo with one
-shared retrieval store got 81% of questions wrong or refused them.
+**When it isn't** (93 questions): 5 correct, 84 "not stated", 4 wrong.
 
-**Diagnosis.**
-- **Generation is not the bottleneck.** When the model answers, it is right
-  about 81% of the time.
-- **Missing evidence is the bottleneck.** About three-quarters of answerable
-  questions end in "not stated" because the figures never reach the model.
-- **Three causes, in measured order:**
-  1. **Wrong filing or year.** failure@10 is 0.62 unscoped against 0.36 scoped.
-     doc-hit@10 is 0.86, so the right company is usually found, but the chunks
-     come from the wrong year, document or table.
-  2. **Split tables.** Plain 1,200-character chunks cut a table off from its
-     heading. The gold-page chunk can hold only the heading while the figures
-     sit in the next chunk. Example: Netflix FY2015 EBITDA margin.
-  3. **Ranking within the right filing.** Even scoped, 36% of questions have no
-     gold-page chunk in the top 10.
+Correctness is therefore about two parts: whether the evidence reaches the
+context, and whether the reader uses it.
+- **Use is currently about 0.44.**
+- **Coverage is about 0.60** with the filter.
+- Raising only coverage, at today's use, caps correctness near 0.44.
+
+### 2. The prompt never allows a calculation
+
+`INLINE_TEMPLATE` (`aieng/advanced_rag/evaluation/citations.py`):
+- says "Use only what the sources state. Add nothing from outside them";
+- allows one to three sentences, with no room to work anything out;
+- gives an exact fallback string, "Not stated in the provided sources.".
+
+**About 60% of FinanceBench questions need numerical reasoning**: ratios,
+margins, growth rates and unit conversions such as "answer in USD billions".
+
+**Metrics-generated questions show it most:**
+- Retrieval is fine: failure@10 is 0.21 when scoped to the gold filing.
+- The model still says "not stated" on 84% of them.
+- With a gold-page chunk in the top 10, 60% still abstain.
+
+A strict prompt and the weakest Gemini model together turn "the figures are
+here but must be combined" into "not stated". This is the cheapest lever, and
+the plan never tested it: the calculation test ran on 6 questions only.
+
+### 3. A hit is not the same as having the evidence
+
+- **35 of 150 questions need two or more gold pages.** That is 46% of
+  metrics-generated questions, such as a D&A margin that needs the income
+  statement and the cash flow statement.
+- **failure@10 counts a question as a hit when any single gold page is
+  retrieved.** Even scoped to the gold filing, only 10 of the 35 have **all**
+  their gold pages in the top 10.
+- **One dense query for a question that needs two statements usually finds
+  one of them.**
+
+### 4. Retrieval failures sit in domain-relevant questions
+
+Scoped to the gold filing:
+
+| Question type | failure@10 | MRR |
+|---|---|---|
+| Domain-relevant | 0.58 | 0.16 |
+| Novel-generated | 0.26 | 0.46 |
+| Metrics-generated | 0.21–0.38 | 0.33–0.40 |
+
+Domain-relevant questions are conceptual, for example "Does AMD have a
+reasonably healthy liquidity profile based on its quick ratio?". They don't
+name the line items the answer needs (cash, receivables, current liabilities),
+so a small embedder matches the wrong passages. Some of the 0.58 may also be
+the qrels being strict about which page counts, which the judge audit and the
+page-level metrics will show.
+
+### 5. The null guard is too weak for what comes next
+
+Every generation change below makes the model more willing to answer. The
+0.98 correct abstention comes from easy nulls:
+- 13 of the 17 line-item nulls borrow another industry's metric;
+- one null (`null_wfy_00839`) is ambiguous;
+- there are no out-of-scope questions.
+
+A braver prompt would pass this guard while hallucinating on realistic
+near-misses, so **the nulls have to be fixed before generation is tuned, not
+after.**
 
 ## Ground rules for every experiment
 
-- **The test set:** the 200-question golden set (150 answerable and 50 null).
-  The models stay `gemini-3.5-flash-lite` for generation and `gemini-3.8-flash`
-  for judging, and the spend cap stays $12 per process.
-- **Outputs:** each experiment is a flag on `run_baseline.py`, writing to its
-  own folder, for example `outputs/<strategy>/<variant>/`, so every run stays
-  comparable.
-- **Comparison:** compare against the previous best with paired tests. Use
-  exact McNemar on correctness and report the discordant counts.
-  - With 150 questions only changes of about 10 points or more are reliable.
-    Smaller deltas are treated as noise, as plain vs table-aware was
-    (p = 0.69).
-- **Metrics to watch:**
-  - primary: answer correctness, false abstention, and correct abstention on
-    nulls (the guard against confident wrong answers);
-  - secondary: failure@10, MRR, ALCE citation precision, cited page is a gold
-    page, cost and latency per question.
-- **Keeping a change:** a change is kept only if it is significant, or neutral
-  on correctness with a clear gain elsewhere at an acceptable cost.
-- **No re-embedding unless the step says so.** Today's embeddings are cached,
-  and also committed in `../financebench-index/`.
+- **The models stay fixed unless the step says otherwise:**
+  `gemini-3.5-flash-lite` generates and parses, `gemini-3.8-flash` judges, and
+  the cap is $12 per process.
+- **The filter stays on at level `full`.** Freeze the parser prompt and the
+  relaxation order.
+- **One runner.** Add `--filter {none,company,company_year,full}` to
+  `run_baseline.py`, importing `filtering` and `stamping` from `../Dmitry/`.
+  Every experiment is a flag, writing to `outputs/<strategy>/<variant>/`.
+- **Reproduce first.** The runner must reproduce Dmitry's `full` run
+  (failure@10 0.4027, correctness 0.32). Cache the parse once and share it
+  across arms, since two call paths disagreed on 3 of 200.
+- **Both chunkings at every checkpoint.** Run plain and table-aware side by
+  side in Phases C, D and E. Both indexes are already built and committed, so
+  each extra arm costs about $0.50–1 and no re-embedding.
+  - The open question is whether table-aware's better ranking
+    (MRR 0.311 against 0.296 with the filter) beats plain's better hit rate
+    (failure@10 0.403 against 0.450).
+  - Its value should grow with a reader that calculates, because whole tables
+    carry every input figure.
+  - Its chunk-level qrels differ from plain's, so failure@10 and MRR are not
+    strictly comparable across chunkings. Compare the two on the page-level
+    metrics from Phase A.
+- **Retrieval-only first.** Every retrieval change is scored for failure@10,
+  MRR and coverage before any end-to-end run. Those runs cost nothing beyond
+  query-side model calls.
+- **Dev and test split.** Fix a stratified split now: 51 dev questions (17 per
+  question type, fixed seed) and 99 test questions.
+  - Iterate prompts and settings on dev only.
+  - Report test and all 150 for each kept change.
+  - The filter was tuned on all 150, so the split protects only what comes
+    after it.
+- **Paired tests.** Use exact McNemar on correctness against the previous best,
+  and report the discordant counts.
+  - The 95% interval on 0.32 over 150 is about ±7.5 points, so treat unpaired
+    deltas under about 10 points as noise.
+- **Metrics on every run**, with each broken down by question type:
+  - **primary:** correctness, false abstention, correct abstention on the
+    hardened nulls;
+  - **retrieval:** failure@10, MRR, all-gold-pages coverage@k;
+  - **answers:** wrong-answer rate (attempted and incorrect);
+  - **use:** correct given covered;
+  - **secondary:** ALCE citation precision, cited page is a gold page, context
+    tokens, cost and latency.
+- **Keeping a change:** a change is kept only if it is significant on
+  correctness, or neutral on correctness with a clear gain on a target metric
+  at an acceptable cost. In both cases correct abstention on the hardened nulls
+  must not fall by more than a few points.
 
-## Phase 0: measure the ceiling (about 30 min, under $1)
+## Phase A: measurement and guard (about 2 h, about $1)
 
-1. **Gold-page oracle.** Give the model FinanceBench's gold pages directly
-   instead of the retrieved chunks. This is the best correctness reachable
-   with this model and prompt.
-   - About 0.8 confirms the rest of the plan is about retrieval.
-   - Much lower means prompt or generation work moves up the list.
-2. **Scoped end to end.** Generate and judge on the existing scoped retrieval
-   arm, which so far is scored for retrieval only. This is what perfect
-   filing selection would be worth, and the target for Phase 2.
+Nothing here moves the metrics, but every later decision depends on it.
 
-## Phase 1: pass the full page with each chunk (about 2 h, about $5)
+1. **Reproduction: done** (see the rerun above). `run_filtered.py` is enough
+   for now. Add the `--filter` flag to `run_baseline.py` when a phase needs
+   the runner's own flags, and check it against the rerun's
+   `per_question.csv`.
+2. **New metrics** in the runner:
+   - all-gold-pages coverage@k for chunks, and later for pages;
+   - page-level hit and MRR, where a page is a hit when any retrieved chunk
+     lies on it;
+   - correct given covered, and abstained given covered;
+   - per-type breakdowns.
 
-Small-to-big, or parent-document, retrieval.
-- **Search** on chunks as now.
-- **Context** is the full page each chunk came from:
-  - map the top 10 chunks to their pages and drop duplicate pages;
-  - order pages by their best chunk score;
-  - cap the context at about 6 pages or about 12k tokens.
-- **Page source:** Docling's per-page markdown (`pages/p###.md`), which
-  includes the tables. No re-embedding is needed.
-- **Labels:** each source is labelled `[n] 3M_2018_10K, p. 47`, with 1-based
-  PDF pages. The page becomes the cited unit, which gives a deterministic
-  "cited page is a gold page" metric.
-- **Variants:**
-  - **1a** page only;
-  - **1b** page plus the following page, for tables that cross a page break.
-- **Runs:** both plain and table-aware chunking.
-- **Expected:** split tables get fixed.
-  - The unscoped ceiling is about hit rate × 0.8–0.85, so correctness of
-    about 0.30–0.33.
-  - Risks: more distractor numbers, and possibly lower correct abstention on
-    nulls.
-- **Cost:** prompts grow about 3–4 times, to about $0.003 per question for
-  generation. The judges read more too, so about $2–3 per full run.
+   Port Kavita's `extra_metrics.py` (precision@k, the judge-based null check,
+   the easy/hard null split) from `feature/retrieval-metrics-no-citation-kg`.
+   Copy the module, not her folder.
+3. **Harden the nulls:**
+   - regenerate the 17 line-item nulls with same-industry metrics;
+   - replace `null_wfy_00839`;
+   - add about 15 out-of-scope questions: people, opinions, and companies not
+     in the corpus.
 
-## Phase 2: route questions to the right filing (about 2 h, about $1)
+   Re-run the baseline on the new set, which becomes the guard number. Ben's
+   tests (`eval-questions-bs`, `accenture-one/bs/tests/`) can be adapted.
+4. **Judge audit.** Hand-check 20 verdicts (10 correct, 10 incorrect), half of
+   them numerical, and record agreement. Rounding and unit tolerance matter
+   once the model calculates.
 
-Pull company, fiscal year or quarter, and document type from the question,
-then restrict search to the matching filings.
-- **Extraction:**
-  - rules first: company aliases (`JnJ`, `3M`, `MGM`), patterns such as
-    `FY2018` and `Q2 2023`, and `10-K` / `10-Q` / `8-K` / `earnings`;
-  - an LLM call as fallback only when the rules find nothing.
-- **Matching:** against `financebench-document-information.jsonl`
-  (`company`, `doc_type`, `doc_period`).
-  - If several filings match, search all of them.
-  - If none match, search the company's filings and flag the question.
-  - Nulls: a wrong-year question matches no filing, which is a clean reason
-    to abstain.
-- **Allow the next year's filing.** A 10-K for FY*n*+1 also reports FY*n*, so
-  routing should accept it rather than demand an exact year.
-- **Measure:** routing accuracy (the gold filing among the routed ones), then
-  the end-to-end change. The Phase 0 scoped run is the upper bound.
-- **Expected:** most of the unscoped-to-scoped gap. Together with Phase 1,
-  correctness of about 0.45–0.55 is plausible (a hypothesis, not a promise).
+## Phase B: oracle decomposition (about 1 h, about $2)
 
-## Phase 3: hybrid retrieval and reranking (about 2–3 h, mostly CPU time)
+Give the reader FinanceBench's gold pages directly, on all 150, as a 2 × 2:
 
-- **Candidates:** BM25 and dense search inside the routed filings, merged with
-  reciprocal rank fusion into about 50 candidates.
-  - BM25 catches exact line-item names, such as "purchases of property, plant
-    and equipment".
-- **Reranking:** a cross-encoder (`BAAI/bge-reranker-base` locally) takes the
-  candidates down to the top 10.
-  - Time it on CPU first: about 200 questions × 50 pairs.
-- **Expected:** fewer within-filing misses, the 0.36 scoped failure rate.
-- **Measure:** failure@10, MRR, recall@10, then end to end with Phase 1 pages.
+| | Current prompt | Reasoning prompt |
+|---|---|---|
+| `gemini-3.5-flash-lite` | B1 | B2 |
+| `gemini-3.8-flash` | B3 | B4 |
 
-## Phase 4: context headers on chunks (about 2 h, mostly re-embedding)
+**The reasoning prompt** keeps the citation rules and the exact abstention
+string, and adds:
+- **calculation is allowed:** figures from the sources may be combined into a
+  ratio, margin, growth rate or unit conversion, citing every input;
+- **a short working section** before a final `Answer:` line, so the abstention
+  check reads only the final line;
+- **judgement questions** ("is the liquidity healthy?") get a conclusion
+  grounded in the figures;
+- **"not stated" only when an input figure is missing**, not when the
+  arithmetic is not written out in the sources.
 
-- **Header:** prepend a header to each chunk's *embedded* text, for example
-  `3M · 10-K · FY2018 · Consolidated Statement of Cash Flows`. The text the
-  LLM sees stays unchanged; use `Chunk.embed_text`.
-- **Why:** the embedder currently can't see which filing or year a chunk is
-  from. This helps most where routing is ambiguous or falls back.
-- **Cost:** re-embedding takes about 40 min (plain) and about 35 min
-  (table-aware) on CPU.
-  - Re-export only if the change is kept: each export adds about 170 MB to
-    git history.
-  - An API embedding model through the proxy is an option worth pricing:
-    about 12M tokens per chunking.
+**What it decides:**
+- **The ceiling** for each prompt and model: the best correctness that perfect
+  retrieval could reach.
+- **B2 − B1** is the share of false "not stated" caused by the prompt.
+- **B3 − B1** is the share caused by the model.
+- **The gate:** the best cell sets the reader for every later phase. If B4 is
+  far above B2, the cost of `gemini-3.8-flash` as generator is worth pricing.
+  A judge from another model family is then needed, so the generator isn't
+  graded by its own family.
 
-## Phase 5: generation tuning, once retrieval is better (about 1 h, about $2)
+## Phase C: the better reader on today's retrieval (about 1 h, about $2)
 
-- **Calculations:** retest "you may calculate from figures in the sources" on
-  the full set. The 6-question test was too small to judge.
-- **Stronger generator:** try `gemini-3.8-flash` to check whether `flash-lite`
-  abstains too readily. If you do, also try a judge from another model family,
-  so the generator is not judged by its own family.
-- **Evidence order:** best page first, against filing then page order.
+Run the Phase B winner end to end with the filter and dense top 10, unchanged.
+- **Expected:**
+  - most of the 29 retrieved-but-"not stated" questions, which in Phase A's
+    filtered numbers are about 43;
+  - fewer false "not stated";
+  - more wrong answers, watched through the hardened nulls and the
+    wrong-answer rate.
+- **Likely the largest single jump in correctness and false abstention.**
+  Failure@10 and MRR don't change.
 
-## Phase 6: evaluation fixes (about 1 h, under $0.50)
+## Phase D: whole pages in the context (about 2 h, about $5)
 
-- **Replace `null_wfy_00839`.** It asks about Foot Locker's CEO "in FY2025",
-  and the FY2023 filing reasonably answers it.
-- **Harder line-item nulls.** Regenerate them with same-industry metrics. 13 of
-  the 17 currently borrow another industry's metric (bank NIM, ARPU, insurance
-  ratios), so the 0.98 abstention score is flattering.
-- **Re-run all compared variants on the updated nulls,** so the abstention
-  figures stay comparable.
-- **Hand-check 20 judge verdicts** (correct and incorrect) for judge
-  agreement, and report it.
-- **Report page-level retrieval** next to chunk qrels. A page counts as a hit
-  when any retrieved chunk lies on it. That's fairer once Phase 1 sends whole
-  pages.
+Search chunks as now, and send each chunk's full page from Docling's
+`pages/p###.md`, which keeps tables whole. This fixes tables split across
+chunks.
 
-## Order, effort and budget
+**How pages are chosen:**
+- map the top chunks to their pages and drop duplicates;
+- order pages by their best chunk score;
+- cap at the pages of the top 5 chunks, or about 10k tokens.
 
-| Order | Step | Effort | LLM spend | Depends on |
-|---|---|---|---|---|
-| 1 | Phase 0: ceiling runs | 0.5 h | under $1 | — |
-| 2 | Phase 1: full-page context (plain and table-aware) | 2 h | about $5 | — |
-| 3 | Phase 2: filing routing | 2 h | about $1–3 | Phase 1 for the end-to-end runs |
-| 4 | Phase 3: hybrid and rerank | 2–3 h | about $3 | Phase 2 |
-| 5 | Phase 4: context headers | 2 h | about $3 | keep only if better |
-| 6 | Phase 5: generation tuning | 1 h | about $2 | Phases 1–3 |
-| 7 | Phase 6: evaluation fixes | 1 h | under $1 | before the final comparison |
-| | **Total** | **about 11–12 h** | **about $15–18 across all runs** | |
+**Labels:** `[n] 3M_2018_10K, p. 47`, which gives a deterministic "cited page
+is a gold page" metric.
 
-Each process keeps the $12 cap, and every run is cached, so re-runs are free.
-Phase 6 can be done at any point. It must come before the final cross-variant
-table, and the variants then need re-running on the new nulls.
+**Arms:**
+- **D1** page only;
+- **D2** page plus the next page, for tables that cross a break;
+- **D3, control:** k = 20 chunks with no expansion, at about the same context
+  size.
+
+**Expected:** coverage of the figures rises (Dmitry's proxy goes from 41% to
+97% of the evidence numbers), and correctness given covered rises with it. The
+risks are distractor numbers and more answers on nulls.
+
+## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
+
+Each step is scored retrieval-only before it goes end to end.
+
+1. **Rewrite the query for retrieval only.** The reader still sees the
+   original question.
+   - Strip instructions such as "Assume you are an analyst..." and "Answer in
+     USD billions".
+   - Expand the concept into the line items and statement it needs. "Quick
+     ratio" becomes "cash and equivalents, short-term investments, accounts
+     receivable, total current liabilities, balance sheet".
+   - It costs one `flash-lite` call per question, which can be merged with the
+     filter's parser call. **This targets domain-relevant questions.**
+2. **One query per statement for multi-statement questions.** Each line-item
+   query from step 1 retrieves on its own, and the results are merged by RRF.
+   It is measured on all-gold-pages coverage for the 35 multi-page questions,
+   where today only 10 are fully covered scoped.
+3. **The candidate pool.** Measure recall@50 for:
+   - dense only (89% within the filing today);
+   - dense + BM25 with RRF;
+   - the multi-query pool from step 2;
+   - **plain + table-aware fused.** The same query runs against both
+     committed indexes, and the results are merged by RRF and de-duplicated
+     by page. The two chunkings get different questions right (60 either way
+     against 47 for plain), and no re-embedding is needed.
+
+   Dmitry tested fusion only at k = 10, where it lost. Fusion's job here is
+   recall at 50, which hasn't been measured. Keep the best pool, and the
+   simplest one on a tie.
+4. **Cross-encoder rerank** the pool down to the top 10, and to the top 5
+   feeding Phase D's pages.
+   - Use `BAAI/bge-reranker-v2-m3`, or `bge-reranker-base` if CPU time is a
+     problem. Time 200 questions × 50 pairs first.
+   - Score with the original question and with the rewritten one.
+   - **This is the main MRR lever:** within the filing the gold chunk is in the
+     top 50 for 89% of questions but the top 10 for 60%.
+5. **End to end:** one run of the best retrieval stack with the Phase C reader
+   and Phase D pages.
+
+## Phase F: only if the gates say so
+
+- **One retrieval retry before "not stated"** (about $1). If the reader
+  declines, it names the missing figure, one more filtered search runs for it,
+  and the reader answers again. It runs only on abstained questions, so the
+  cost is small. It targets multi-page questions that step E2 missed. The
+  guard is the hardened nulls, where a retry must still end in "not stated".
+  `implementations/agent_native_retrieval/` has patterns to reuse.
+- **A stronger embedder.** This applies only if the pool's recall@50 is the
+  binding limit after Phase E.
+  - Re-embed 41k chunks with `bge-base` or `bge-large` on CPU, which takes
+    hours, or with an API embedder through the proxy (about 12M tokens per
+    chunking; price it first).
+  - Re-export to `../financebench-index/` only if kept, since each export adds
+    about 170 MB to git history.
+
+## What is out, and why
+
+- **Soft filtering:**
+  - the hard filter keeps the gold filing for 149 of 150 questions;
+  - 60 of the 61 retrieval misses are already inside the right filing;
+  - a soft year boost would let back in the wrong-year chunks the filter
+    removed.
+
+  Revisit for real use, as a widen-when-weak fallback.
+- **Context headers on chunks.** They help where routing fails, and routing
+  rarely fails now. They would cost about 75 minutes of re-embedding and about
+  170 MB of git history.
+- **Simply raising k.** It doesn't fix split tables, and it adds distractor
+  figures. It is kept only as Phase D's k = 20 control.
+
+## Order, gates and budget
+
+| Order | Step | Moves | Effort | LLM spend | Gate |
+|---|---|---|---|---|---|
+| 1 | A: measurement, hardened nulls, judge audit | trust in every number | 2 h | ~$1 | baseline reproduced, new guard number |
+| 2 | B: oracle 2 × 2 | picks the reader | 1 h | ~$2 | best cell, and its ceiling |
+| 3 | C: better reader, current retrieval | correctness, false "not stated" | 1 h | ~$2 | keep if significant, guard holds |
+| 4 | D: whole pages (with k = 20 control) | correctness, false "not stated" | 2 h | ~$5 | keep the best arm |
+| 5 | E: rewrite, multi-query, pool, rerank | failure@10, MRR, coverage | 3–4 h | <$1 retrieval-only, ~$2 end to end | each step retrieval-only first |
+| 6 | F: retry loop, embedder (conditional) | the remaining misses | 2–4 h | ~$1–3 | only if the gates point there |
+| | **Total** | | **about 11–14 h** | **about $14–16** | |
+
+Each process keeps the $12 cap, and every call is cached, so re-runs are free.
+
+**The expected path is a hypothesis to test, not a promise:**
+
+| Step | Likely gain | Why |
+|---|---|---|
+| C, reader | Largest jump in correctness and false "not stated" | Use is the larger loss today (about 0.44 even with the evidence present) |
+| D, pages | Further correctness gain | Figures cut off from split tables reach the reader |
+| E, retrieval | failure@10 and MRR, and some correctness | Better ranking within the filing, and multi-page coverage |
+
+Phase B's ceiling sets how far it can go.
 
 ## Deliverables
 
-- A results table in `README.md`, one row per variant, with paired tests
-  against the previous best.
+- A results table in `README.md`, one row per kept change, on test and on all
+  150, with paired tests against the previous best and per-type breakdowns.
 - Per-variant `per_question.csv` files, for error analysis.
-- If a variant wins, its embeddings are exported to `../financebench-index/`,
-  with `load.py` support for page-context retrieval, so colleagues get the
+- The final reader prompt, and the retrieval stack as flags on
+  `run_baseline.py`.
+- If a variant wins, the shared index in `../financebench-index/` gains page
+  context, the filter and the reranker in `load.py`, so colleagues get the
   improved pipeline.

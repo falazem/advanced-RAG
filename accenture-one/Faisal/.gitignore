@@ -2,3 +2,8 @@
 # cache holds FinanceBench (CC BY-NC 4.0) text, so it is never committed.
 outputs/cache/
 outputs/logs/
+
+# Filtered reruns: keep only the scores.json summaries (per-question files hold model answers and filing text).
+outputs/filtered/**/per_question.csv
+outputs/filtered/**/*.jsonl
+outputs/filtered/**/smoke/
