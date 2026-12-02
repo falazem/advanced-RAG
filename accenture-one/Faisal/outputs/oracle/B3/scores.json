@@ -1,0 +1,42 @@
+{
+ "cell": "B3",
+ "prompt": "inline",
+ "model": "gemini-3.8-flash",
+ "n": 150,
+ "correctness": 0.7467,
+ "correct": 112,
+ "false_not_stated": 0.1933,
+ "wrong_answer_rate": 0.06,
+ "correct_on_attempted": 0.9256,
+ "judge_failed": 0,
+ "mean_prompt_tokens": 1483,
+ "mean_completion_tokens": 215,
+ "cost_per_question_usd": 0.0019,
+ "by_type": {
+  "domain-relevant": {
+   "n": 50,
+   "correctness": 0.62,
+   "false_not_stated": 0.34
+  },
+  "metrics-generated": {
+   "n": 50,
+   "correctness": 0.94,
+   "false_not_stated": 0.0
+  },
+  "novel-generated": {
+   "n": 50,
+   "correctness": 0.68,
+   "false_not_stated": 0.24
+  }
+ },
+ "by_pages": {
+  "one_page": {
+   "n": 115,
+   "correctness": 0.7304
+  },
+  "multi_page": {
+   "n": 35,
+   "correctness": 0.8
+  }
+ }
+}

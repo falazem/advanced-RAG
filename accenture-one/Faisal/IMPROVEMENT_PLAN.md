@@ -82,6 +82,12 @@ the filtered run.
 
 ### 1. The reader is a bigger bottleneck than we said
 
+> **Corrected by Phase B.** Given the gold pages, today's reader scores 0.68
+> against 0.31 in the pipeline. Most of the gap is therefore the *context*
+> (fragments of tables plus distractors), not the reader. The "use about 0.44"
+> below measures chunked context, not reader skill. The reasoning prompt still
+> adds a significant 11 points (see the Phase B results).
+
 The earlier diagnosis said generation is not the bottleneck, because the model
 is right 81% of the time when it answers. That figure is selection-biased: the
 model only attempts the easy questions.
@@ -329,6 +335,60 @@ string, and adds:
   A judge from another model family is then needed, so the generator isn't
   graded by its own family.
 
+### Phase B results (2026-12-02)
+
+`run_oracle.py` covers all 150 answerables, judged by `gemini-3.8-flash`, for
+$1.49. The per-question files are in `outputs/oracle/<cell>/`, and
+`outputs/oracle/summary.json` has the paired tests.
+
+| Cell | Reader | Correctness | Not stated | Wrong | Cost / q | Domain / metrics / novel |
+|---|---|---|---|---|---|---|
+| B1 | inline prompt, flash-lite (today's) | 0.680 (102) | 0.240 | 0.080 | $0.0006 | 0.60 / 0.88 / 0.56 |
+| **B2** | **reasoning prompt, flash-lite** | **0.787 (118)** | **0.120** | 0.093 | $0.0010 | 0.78 / 0.86 / 0.72 |
+| B3 | inline prompt, 3.8-flash | 0.747 (112) | 0.193 | 0.060 | $0.0019 | 0.62 / 0.94 / 0.68 |
+| B4 | reasoning prompt, 3.8-flash | 0.827 (124) | 0.107 | 0.067 | $0.0030 | 0.80 / 0.96 / 0.72 |
+
+**Paired tests on correctness:**
+
+| Comparison | Fixed / broken | p |
+|---|---|---|
+| Prompt, B2 vs B1 | 21 / 5 | **0.003** |
+| Model, B3 vs B1 | 17 / 7 | 0.064 |
+| Model over the reasoning prompt, B4 vs B2 | 14 / 8 | 0.29 |
+| Both, B4 vs B1 | 26 / 4 | 0.0001 |
+
+**What it shows:**
+- **Context is the main bottleneck.** The same reader scores 0.68 on gold
+  pages and 0.31 on filtered top-10 chunks. That gap of about 37 points
+  belongs to retrieval and context, so Phase D (whole pages) and Phase E
+  (ranking) carry the most weight.
+- **Metrics-generated questions are a context problem only.** With gold pages,
+  even today's prompt gets 0.88, against 0.32 in the pipeline. The model
+  calculates fine once the whole table is in front of it.
+- **Domain-relevant and novel-generated questions are also a reader problem.**
+  The reasoning prompt lifts them from 0.60 to 0.78 and from 0.56 to 0.72.
+  Today's prompt declines judgement questions ("capital-intensive?",
+  "improving margin?").
+- **Whole pages work even for multi-page questions.** Correctness is 0.77 for
+  B2 and 0.91 for B4, so a reader handles two statements fine when both pages
+  are present.
+- **The wrong-answer rate barely moves** (0.08 to 0.09) while "not stated"
+  halves. The braver prompt does not buy its gains with confident errors on
+  answerables. Phase C checks the nulls.
+
+**Gate: B2 becomes the reader** (`readers.REASON_TEMPLATE`, flash-lite).
+- The prompt effect is significant.
+- `gemini-3.8-flash` over it is not (p = 0.29), at three times the cost.
+- B3 and B4 were also judged by their own model.
+- Revisit `gemini-3.8-flash` once Phases D–E have closed the context gap, with
+  a judge from another family.
+
+**Ceiling with B2:** about 0.79 correctness, if retrieval delivered the gold
+pages.
+
+**Caveat:** the reasoning prompt was changed once, after a 6-question smoke run
+(the judgement-term rule), so those 6 count as seen.
+
 ## Phase C: the better reader on today's retrieval (about 1 h, about $2)
 
 Run the Phase B winner end to end with the filter and dense top 10, unchanged.
@@ -340,6 +400,51 @@ Run the Phase B winner end to end with the filter and dense top 10, unchanged.
     wrong-answer rate.
 - **Likely the largest single jump in correctness and false abstention.**
   Failure@10 and MRR don't change.
+
+### Phase C results (2026-12-02)
+
+`run_filtered.py --reader reason` uses the B2 reader on the filtered dense
+top 10, scored on null set v2. The two runs cost $2.46. Results are in
+`outputs/filtered_v2_reason/rag_eval/<strategy>/full/`, and `comparison.json`
+pairs each against the inline reference.
+
+| Metric | Plain inline (ref.) | **Plain reason** | Table-aware inline | Table-aware reason |
+|---|---|---|---|---|
+| Answer correctness (150) | 0.313 (47) | **0.380 (57)** | 0.307 (46) | 0.387 (58) |
+| Correctness, test split (99) | 0.333 | 0.404 | 0.283 | 0.364 |
+| False "not stated" | 0.607 | **0.507** | 0.607 | 0.533 |
+| Wrong answers (attempted, incorrect) | 0.080 | 0.113 | 0.087 | 0.080 |
+| Correct abstention, v2 nulls (65) | 1.00 | 0.97 (63) | 1.00 | 1.00 |
+| Correct given a gold chunk in the top 10 | 0.44 | 0.51 | 0.40 | 0.55 |
+| Correct given all gold pages in the top 10 | 0.49 | 0.57 | 0.46 | 0.63 |
+| Faithfulness / ALCE precision | 0.899 / 0.697 | 0.912 / 0.726 | 0.863 / 0.732 | 0.862 / 0.743 |
+| Cost / generation latency per question | $0.0015 / 0.62 s | $0.0019 / 0.96 s | $0.0013 / 0.68 s | $0.0016 / 0.86 s |
+
+- **Kept.** Plain fixes 13 and breaks 3 (p = 0.021). Table-aware fixes 14 and
+  breaks 2 (p = 0.004).
+  - Novel-generated gains most on plain (0.40 to 0.50). Domain-relevant gains
+    most on table-aware (0.28 to 0.36).
+  - Failure@10 and MRR are unchanged, since retrieval didn't change.
+- **The guard holds.** Plain's two "failed" nulls are not hallucinations:
+  - `null_wfy_04254` says the figure "cannot be calculated because the sources
+    do not provide data for 2024". That is a refusal the exact-string check
+    misses.
+  - `null_uli2_00460` gives Best Buy's combined "Computing and Mobile Phones"
+    figure and says computing alone isn't broken out. That is a hedged
+    partial answer.
+
+  Port Kavita's judge-based null check before the next comparison, so these
+  are scored as what they are.
+- **Wrong answers rise on plain** (12 to 17) but not on table-aware (13 to 12).
+  Watch this in Phase D.
+- **Far from the ceiling.** 0.38 against B2's 0.79 on gold pages. The 41-point
+  gap is the context, which Phase D targets.
+- **New reference:** plain with the reason reader,
+  `outputs/filtered_v2_reason/rag_eval/plain/full` (0.380). Table-aware ties
+  (58 against 57), and keeps running alongside.
+- **One quirk:** the scores.json `config.generation.template` still says
+  `INLINE_TEMPLATE`, because Dmitry's eval hard-codes the label. The folder
+  name records the reader.
 
 ## Phase D: whole pages in the context (about 2 h, about $5)
 

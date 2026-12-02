@@ -7,3 +7,5 @@ outputs/logs/
 outputs/filtered*/**/per_question.csv
 outputs/filtered*/**/*.jsonl
 outputs/filtered*/**/smoke/
+outputs/oracle*/**/per_question.csv
+outputs/oracle_smoke/
