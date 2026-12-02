@@ -168,6 +168,14 @@ class StampedIndex:
         result = resolve(parsed, self.table, allowed=LEVEL_FIELDS[level])
         return Retrieval(result, filtered_search(self.store, vector, k, parsed, result))
 
+    def rerank(self, reranker: Any, question: str, hits: Sequence[tuple[str, float]], k: int) -> list[tuple[str, float]]:
+        """Reorder ``(chunk_id, score)`` candidates with a cross-encoder and keep the top ``k``, scored by the cross-encoder.
+
+        Ties break on chunk id so a run reproduces.
+        """
+        scores = reranker.score(question, [self.index.by_id[key].text for key, _ in hits])
+        return sorted(((key, score) for (key, _), score in zip(hits, scores, strict=True)), key=lambda hit: (-hit[1], hit[0]))[:k]
+
     def evidence(self, hits: Sequence[tuple[str, float]]) -> list[Any]:
         """Turn ranked ``(chunk_id, score)`` hits into passages with text and provenance."""
         return self.retriever.store.rank(list(hits))

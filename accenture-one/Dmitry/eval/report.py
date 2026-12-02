@@ -60,6 +60,11 @@ class QuestionResult(BaseModel):
     parse_completion_tokens: int
     parse_cost_usd: float | None = None
     parse_latency_s: float | None = None
+    rewritten_query: str | None = None
+    rewrite_prompt_tokens: int = 0
+    rewrite_completion_tokens: int = 0
+    rewrite_cost_usd: float = 0.0
+    rewrite_latency_s: float = 0.0
     retrieval_latency_s: float
 
     @computed_field  # type: ignore[prop-decorator]
@@ -89,6 +94,14 @@ class RetrievalScores(BaseModel):
     uncovered: int
     retrieval_failure_rate_all: Rate
     mrr_all: Rate
+
+
+class DepthScores(BaseModel):
+    """Retrieval at a depth other than 10, over the covered answerables."""
+
+    k: int
+    retrieval_failure_rate: Rate
+    mrr: Rate
 
 
 class Stat(BaseModel):
@@ -212,6 +225,7 @@ class RagReport(BaseModel):
     inputs_sha256: dict[str, str]
     counts: dict[str, int]
     retrieval: dict[str, RetrievalScores]
+    retrieval_at_depth: DepthScores | None = None
     filter: FilterStats | None
     parser_accuracy: dict[str, FieldAccuracy] | None
     answer_correctness: Correctness

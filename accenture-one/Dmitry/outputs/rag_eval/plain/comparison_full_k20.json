@@ -1,0 +1,250 @@
+{
+  "level": "full",
+  "strategy": "plain",
+  "metrics": [
+    {
+      "metric": "failure@10 (149 covered)",
+      "baseline": 0.6174,
+      "this_run": 0.4027,
+      "delta": -0.2147,
+      "better": "lower"
+    },
+    {
+      "metric": "failure@10 (strict, 150)",
+      "baseline": 0.62,
+      "this_run": 0.4067,
+      "delta": -0.2133,
+      "better": "lower"
+    },
+    {
+      "metric": "MRR@10",
+      "baseline": 0.1652,
+      "this_run": 0.296,
+      "delta": 0.1308,
+      "better": "higher"
+    },
+    {
+      "metric": "recall@10",
+      "baseline": 0.131,
+      "this_run": 0.2529,
+      "delta": 0.1219,
+      "better": "higher"
+    },
+    {
+      "metric": "doc-hit@10",
+      "baseline": 0.86,
+      "this_run": 0.9933,
+      "delta": 0.1333,
+      "better": "higher"
+    },
+    {
+      "metric": "Answer correctness (150)",
+      "baseline": 0.2,
+      "this_run": 0.3933,
+      "delta": 0.1933,
+      "better": "higher"
+    },
+    {
+      "metric": "Correct on attempted",
+      "baseline": 0.8108,
+      "this_run": 0.8194,
+      "delta": 0.0086,
+      "better": "higher"
+    },
+    {
+      "metric": "False abstention (150)",
+      "baseline": 0.7533,
+      "this_run": 0.52,
+      "delta": -0.2333,
+      "better": "lower"
+    },
+    {
+      "metric": "Correct abstention (50 nulls)",
+      "baseline": 0.98,
+      "this_run": 0.98,
+      "delta": 0.0,
+      "better": "higher"
+    },
+    {
+      "metric": "Faithfulness (RAGAS)",
+      "baseline": 0.8934,
+      "this_run": 0.9047,
+      "delta": 0.0113,
+      "better": "higher"
+    },
+    {
+      "metric": "Answer relevance (RAGAS)",
+      "baseline": 0.8528,
+      "this_run": 0.8565,
+      "delta": 0.0037,
+      "better": "higher"
+    },
+    {
+      "metric": "RAGAS rows scored",
+      "baseline": 37.0,
+      "this_run": 72.0,
+      "delta": 35.0,
+      "better": null
+    },
+    {
+      "metric": "ALCE citation precision (macro)",
+      "baseline": 0.6919,
+      "this_run": 0.6524,
+      "delta": -0.0395,
+      "better": "higher"
+    },
+    {
+      "metric": "ALCE citation recall (macro)",
+      "baseline": 0.7703,
+      "this_run": 0.7431,
+      "delta": -0.0272,
+      "better": "higher"
+    },
+    {
+      "metric": "Gold-page citation precision",
+      "baseline": 0.5428,
+      "this_run": 0.5861,
+      "delta": 0.0433,
+      "better": "higher"
+    },
+    {
+      "metric": "Generation cost / question ($)",
+      "baseline": 0.0012,
+      "this_run": 0.0024,
+      "delta": 0.0012,
+      "better": "lower"
+    },
+    {
+      "metric": "Generation latency mean (s)",
+      "baseline": 0.6471,
+      "this_run": 0.6653,
+      "delta": 0.0182,
+      "better": "lower"
+    },
+    {
+      "metric": "Total cost / question ($, incl. parser)",
+      "baseline": 0.0012,
+      "this_run": 0.0026,
+      "delta": 0.0014,
+      "better": "lower"
+    },
+    {
+      "metric": "End-to-end latency / question (s)",
+      "baseline": 0.7129,
+      "this_run": 1.7308,
+      "delta": 1.0179,
+      "better": "lower"
+    },
+    {
+      "metric": "Input tokens / question (incl. parser)",
+      "baseline": 3844.395,
+      "this_run": 8044.425,
+      "delta": 4200.03,
+      "better": "lower"
+    },
+    {
+      "metric": "Output tokens / question (incl. parser)",
+      "baseline": 21.815,
+      "this_run": 94.34,
+      "delta": 72.525,
+      "better": "lower"
+    }
+  ],
+  "paired": {
+    "correctness": {
+      "questions": 150,
+      "both": 28,
+      "only_baseline": [
+        "financebench_id_00705",
+        "financebench_id_03718"
+      ],
+      "only_this_run": [
+        "financebench_id_00299",
+        "financebench_id_00407",
+        "financebench_id_00464",
+        "financebench_id_00552",
+        "financebench_id_00566",
+        "financebench_id_00702",
+        "financebench_id_00724",
+        "financebench_id_00956",
+        "financebench_id_00995",
+        "financebench_id_01107",
+        "financebench_id_01275",
+        "financebench_id_01319",
+        "financebench_id_01346",
+        "financebench_id_01351",
+        "financebench_id_01487",
+        "financebench_id_01490",
+        "financebench_id_01935",
+        "financebench_id_02049",
+        "financebench_id_02981",
+        "financebench_id_03029",
+        "financebench_id_03031",
+        "financebench_id_03473",
+        "financebench_id_03882",
+        "financebench_id_04080",
+        "financebench_id_04254",
+        "financebench_id_04302",
+        "financebench_id_04412",
+        "financebench_id_04700",
+        "financebench_id_05718",
+        "financebench_id_08135",
+        "financebench_id_09724"
+      ],
+      "neither": 89,
+      "mcnemar_exact_p": 0.0
+    },
+    "retrieval_hit_at_10": {
+      "questions": 150,
+      "both": 56,
+      "only_baseline": [
+        "financebench_id_00651"
+      ],
+      "only_this_run": [
+        "financebench_id_00070",
+        "financebench_id_00299",
+        "financebench_id_00585",
+        "financebench_id_00724",
+        "financebench_id_00790",
+        "financebench_id_00917",
+        "financebench_id_00995",
+        "financebench_id_01279",
+        "financebench_id_01346",
+        "financebench_id_01911",
+        "financebench_id_01912",
+        "financebench_id_01935",
+        "financebench_id_01936",
+        "financebench_id_02119",
+        "financebench_id_02419",
+        "financebench_id_02981",
+        "financebench_id_03031",
+        "financebench_id_03471",
+        "financebench_id_03473",
+        "financebench_id_03849",
+        "financebench_id_03856",
+        "financebench_id_03882",
+        "financebench_id_04103",
+        "financebench_id_04171",
+        "financebench_id_04302",
+        "financebench_id_04458",
+        "financebench_id_04660",
+        "financebench_id_04700",
+        "financebench_id_04735",
+        "financebench_id_04854",
+        "financebench_id_06655",
+        "financebench_id_08135",
+        "financebench_id_10420"
+      ],
+      "neither": 60,
+      "mcnemar_exact_p": 0.0
+    },
+    "null_abstention": {
+      "questions": 50,
+      "both": 49,
+      "only_baseline": [],
+      "only_this_run": [],
+      "neither": 1,
+      "mcnemar_exact_p": 1.0
+    }
+  }
+}

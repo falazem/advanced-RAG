@@ -17,7 +17,7 @@ import config
 from aieng.advanced_rag.evaluation.metrics import score_retrieval
 from aieng.advanced_rag.pipeline.generate import looks_like_abstention
 from .report import (
-    Abstention, AlceScores, Citations, Correctness, GoldPageScores, NullCount, QuestionResult, Ragas, RetrievalScores,
+    Abstention, AlceScores, Citations, Correctness, DepthScores, GoldPageScores, NullCount, QuestionResult, Ragas, RetrievalScores,
 )
 from schema import GoldenQuestion
 
@@ -48,7 +48,8 @@ def retrieval_scores(
     runs: Mapping[str, Sequence[str]], qrels: Mapping[str, set[str]], gold_doc: Mapping[str, str],
     chunk_docs: Mapping[str, str], answerable: Sequence[str],
 ) -> RetrievalScores:
-    """Score one retrieval arm over the answerable questions, as the baseline does."""
+    """Score one retrieval arm over the answerable questions, as the baseline does at depth 10."""
+    runs = {q: ranked[: config.K] for q, ranked in runs.items()}
     covered = {q: qrels[q] for q in answerable if qrels.get(q)}
     report = score_retrieval({q: runs[q] for q in covered}, covered, k=config.K)
     ranks = {q: first_rank(runs[q], rel) for q, rel in covered.items()}
@@ -63,6 +64,12 @@ def retrieval_scores(
 
 
 # ---------------------------------------------------------------------------------------------- aggregates
+def depth_scores(runs: Mapping[str, Sequence[str]], qrels: Mapping[str, set[str]], answerable: Sequence[str], k: int) -> DepthScores:
+    """Failure rate and MRR at depth ``k``, over the answerable questions that have a gold chunk."""
+    ranks = [first_rank(runs[q][:k], qrels[q]) for q in answerable if qrels.get(q)]
+    return DepthScores(k=k, retrieval_failure_rate=sum(r is None for r in ranks) / len(ranks), mrr=sum(1 / r for r in ranks if r) / len(ranks))
+
+
 def _mean(values: Sequence[float]) -> float | None:
     return fmean(values) if values else None
 

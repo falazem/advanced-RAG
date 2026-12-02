@@ -112,9 +112,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--level", choices=tuple(LEVEL_FIELDS), default="full")
     ap.add_argument("--strategy", choices=config.STRATEGIES, default="plain")
+    ap.add_argument("--k", type=int, default=config.K, help="the run's reader depth, when it was not 10")
+    ap.add_argument("--name", default=None, help="the run's folder under outputs/rag_eval/<strategy>/ (default derived from level and k)")
     args = ap.parse_args()
 
-    run_dir, base_dir = config.OUT / "rag_eval" / args.strategy / args.level, config.baseline_dir(args.strategy)
+    label = args.name or (args.level if args.k == config.K else f"{args.level}_k{args.k}")
+    run_dir, base_dir = config.OUT / "rag_eval" / args.strategy / label, config.baseline_dir(args.strategy)
     ours = json.loads((run_dir / "scores.json").read_text(encoding="utf-8"))
     base = json.loads((base_dir / "baseline_scores.json").read_text(encoding="utf-8"))
     ours_q = pd.read_csv(run_dir / "per_question.csv").set_index("query_id")
@@ -125,13 +128,13 @@ def main() -> int:
                     get(ours, "cost_latency.total_cost_per_question_usd.mean")))
     rows += [
         row("End-to-end latency / question (s)", per_question_mean(base_q, ["retrieval_latency_s", "gen_latency_s"]),
-            per_question_mean(ours_q, ["parse_latency_s", "retrieval_latency_s", "gen_latency_s"])),
+            per_question_mean(ours_q, ["parse_latency_s", "rewrite_latency_s", "retrieval_latency_s", "gen_latency_s"])),
         row("Input tokens / question (incl. parser)", per_question_mean(base_q, ["gen_prompt_tokens"]),
-            per_question_mean(ours_q, ["gen_prompt_tokens", "parse_prompt_tokens"])),
+            per_question_mean(ours_q, ["gen_prompt_tokens", "parse_prompt_tokens", "rewrite_prompt_tokens"])),
         row("Output tokens / question (incl. parser)", per_question_mean(base_q, ["gen_completion_tokens"]),
-            per_question_mean(ours_q, ["gen_completion_tokens", "parse_completion_tokens"])),
+            per_question_mean(ours_q, ["gen_completion_tokens", "parse_completion_tokens", "rewrite_completion_tokens"])),
     ]
-    print(f"{'metric':42s} {'baseline':>10s} {f'filter: {args.level}':>16s} {'delta':>9s}")
+    print(f"{'metric':42s} {'baseline':>10s} {f'filter: {label}':>16s} {'delta':>9s}")
     for r in rows:
         cells = ["-" if v is None else f"{v:.0f}" if v == int(v) and abs(v) >= 1 else f"{v:.4f}" for v in (r.baseline, r.this_run, r.delta)]
         print(f"{r.metric:42s} {cells[0]:>10s} {cells[1]:>16s} {cells[2]:>9s}")
@@ -149,7 +152,7 @@ def main() -> int:
         print(f"paired {name} over {c.questions}: both {c.both}, only baseline {len(c.only_baseline)}, "
               f"only this run {len(c.only_this_run)}, neither {c.neither}  (exact McNemar p = {c.mcnemar_exact_p})")
 
-    path = run_dir.parent / f"comparison_{args.level}.json"
+    path = run_dir.parent / f"comparison_{label}.json"
     config.write_json(path, {"level": args.level, "strategy": args.strategy, "metrics": [r.model_dump() for r in rows],
                              "paired": {name: c.model_dump() for name, c in comparisons.items()}})
     print(f"\nwrote {path}")

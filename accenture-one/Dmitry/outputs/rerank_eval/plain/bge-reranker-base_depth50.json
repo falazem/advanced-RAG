@@ -1,0 +1,62 @@
+{
+  "strategy": "plain",
+  "reranker": "BAAI/bge-reranker-base",
+  "depth": 50,
+  "questions": 149,
+  "dense": [
+    {
+      "k": 3,
+      "failure": 0.6376,
+      "mrr": 0.2573
+    },
+    {
+      "k": 5,
+      "failure": 0.5503,
+      "mrr": 0.2767
+    },
+    {
+      "k": 10,
+      "failure": 0.4027,
+      "mrr": 0.296
+    },
+    {
+      "k": 20,
+      "failure": 0.2483,
+      "mrr": 0.3063
+    },
+    {
+      "k": 50,
+      "failure": 0.1141,
+      "mrr": 0.3107
+    }
+  ],
+  "rerank": [
+    {
+      "k": 3,
+      "failure": 0.5906,
+      "mrr": 0.3154
+    },
+    {
+      "k": 5,
+      "failure": 0.4832,
+      "mrr": 0.3399
+    },
+    {
+      "k": 10,
+      "failure": 0.3624,
+      "mrr": 0.3557
+    },
+    {
+      "k": 20,
+      "failure": 0.2013,
+      "mrr": 0.3665
+    },
+    {
+      "k": 50,
+      "failure": 0.1141,
+      "mrr": 0.3691
+    }
+  ],
+  "rerank_ms_per_question": 11519.4,
+  "gold_in_candidates": 0.8859
+}
