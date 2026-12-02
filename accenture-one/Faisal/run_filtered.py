@@ -11,11 +11,18 @@ runs, so his results stay untouched:
 * ``--dataset`` swaps the golden set (default: v1, ``outputs/golden_dataset.jsonl``);
 * ``--reader reason`` swaps the baseline's INLINE_TEMPLATE for ``readers.REASON_TEMPLATE`` (the Phase B
   winner), and makes citation parsing, the abstention check and the judges read only the final ``Answer:``
-  section. The per-question ``answer`` column keeps the full reply, working included.
+  section. The per-question ``answer`` column keeps the full reply, working included;
+* ``--context {chunks,pages,pages_next}`` and ``--context-n N`` change what the reader sees (``context.py``,
+  Phase D): the top N chunks, or the whole pages of the top N chunks. Retrieval and the scored top 10 stay
+  as they are, so failure@10 and MRR are comparable across arms;
+* ``--rerank MODEL`` (Phase E) fetches the filtered dense top 50 and reorders it with a cross-encoder
+  (``retrieval_lab.CachedReranker``, scores cached on disk) before the context is built. The scored top 10
+  is then the reranked top 10, so failure@10 and MRR measure the reranker.
 
     python run_filtered.py run --strategy plain
     python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
     python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2_reason --reader reason
+    python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out d1_pages --reader reason --context pages
     python run_filtered.py compare --strategy table_aware   # against the unfiltered baseline
 
 Wrapper options go before the eval's own options.
@@ -25,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -52,13 +60,54 @@ def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
     module.parse_inline, module.abstention = parse_final, abstention_final
 
 
+def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str) -> None:  # noqa: ANN001
+    """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
+    from context import DEFAULT_N, build_context  # noqa: PLC0415
+    from stamping import Retrieval  # noqa: PLC0415
+
+    n = n or DEFAULT_N[mode]
+    if mode != "chunks":
+        config.MAX_CHARS = None  # whole pages: no per-source truncation in the prompt
+    reranker = None
+    if rerank:
+        from retrieval_lab import POOL, CachedReranker  # noqa: PLC0415
+
+        reranker = CachedReranker(rerank, strategy)
+
+    def retrieve_all(stamped, questions, parsed, level):  # noqa: ANN001, ANN202
+        texts = {c.chunk_id: c.text for c in stamped.index.chunks} if reranker else {}
+        out = {}
+        for i, q in enumerate(questions, 1):
+            began = time.perf_counter()
+            fetch = POOL if reranker else max(config.K, n)
+            r = stamped.retrieve(parsed[q.query_id], stamped.encode([q.question])[0], level, k=fetch)
+            hits = r.hits
+            if reranker:
+                rs = reranker.score(q.query_id, q.question, [(c, texts[c]) for c, _ in hits])
+                hits = sorted(((c, rs[c]) for c, _ in hits), key=lambda h: (-h[1], h[0]))
+                if i % 25 == 0:
+                    reranker.save()
+            evidence = build_context(stamped, hits, mode, n)
+            out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
+        if reranker:
+            reranker.save()
+        return out
+
+    module.retrieve_all = retrieve_all
+    print(f"context: {mode}, n = {n}, rerank: {rerank or 'none'}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], add_help=False)
     ap.add_argument("command", choices=("run", "compare"))
     ap.add_argument("--out", default="filtered", help="output folder under outputs/")
     ap.add_argument("--dataset", type=Path, default=None, help="golden dataset jsonl")
     ap.add_argument("--reader", choices=("inline", "reason"), default="inline", help="generation prompt")
+    ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
+    ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
+    ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
     args, rest = ap.parse_known_args()
+    args.strategy_hint = lambda r: r[r.index("--strategy") + 1] if "--strategy" in r else "plain"
 
     config.OUT = HERE / "outputs" / args.out
     config.CACHE = HERE / "outputs" / "cache" / "filtered"
@@ -72,6 +121,8 @@ def main() -> int:
 
         if args.reader == "reason":
             use_reasoning_reader(run_rag_eval)
+        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank:
+            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest))
         return run_rag_eval.main(rest)
     from eval import compare_to_baseline  # noqa: PLC0415
 

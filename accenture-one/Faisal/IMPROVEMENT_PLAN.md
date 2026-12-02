@@ -470,6 +470,60 @@ is a gold page" metric.
 97% of the evidence numbers), and correctness given covered rises with it. The
 risks are distractor numbers and more answers on nulls.
 
+### Phase D results (2026-12-02)
+
+`run_filtered.py --context ...` (`context.py`) uses the reasoning reader on
+null set v2. Retrieval is unchanged, so failure@10 and MRR equal the
+reference. The four runs cost $8.62.
+
+| Arm | Correctness | Test split | Not stated | Wrong | v2 nulls | Prompt tokens | Cost / q | vs reference |
+|---|---|---|---|---|---|---|---|---|
+| Reference: top 10 chunks | 0.380 (57) | 0.404 | 0.507 | 0.113 | 0.97 | 4,061 | $0.0019 | — |
+| D1: pages of the top 5 chunks | 0.520 (78) | 0.515 | 0.393 | 0.087 | 1.00 | 6,797 | $0.0027 | +26 / −5, p = 0.0002 |
+| **D2: + the next page** | **0.547 (82)** | **0.545** | **0.353** | 0.100 | 0.985 | 9,276 | $0.0035 | +30 / −5, p < 0.0001 |
+| D3: top 20 chunks (control) | 0.493 (74) | 0.535 | 0.433 | 0.073 | 1.00 | 7,698 | $0.0030 | +19 / −2, p = 0.0002 |
+| D1 on table-aware | 0.453 (68) | 0.444 | 0.427 | 0.120 | 1.00 | 5,384 | $0.0023 | +21 / −11, p = 0.11 |
+
+- **Whole pages are the largest gain so far:** +17 points with D2.
+  - The guard holds: one v2 null missed, and wrong answers are 0.10 against
+    0.11.
+  - Citation precision rises (ALCE 0.73 to 0.80 for D1).
+- **The arms are right on different questions:**
+  - D2 does not beat D1 (+8 / −4, p = 0.39) or D3 (+23 / −15, p = 0.26)
+    significantly;
+  - pages win metrics-generated (D2 0.64 against D3 0.44);
+  - 20 chunks win domain-relevant and novel-generated (0.42 and 0.62 against
+    0.40 and 0.60);
+  - **D2 or D3 is right on 97 questions**, against 82 for D2 alone. That led to
+    the `hybrid` context: D2's pages, then the next 10 chunks from pages not
+    yet shown.
+- **Table-aware with pages is worse than plain with pages** (68 against 78).
+  Its chunks map to pages less usefully, so plain is the chunking from here on.
+
+### Phase E, retrieval lab (2026-12-02)
+
+`retrieval_lab.py` runs on retrieval only, inside the filtered filings, with
+no model calls. It took 39 minutes of CPU for 9,550 reranker pairs. Plain, 149
+covered questions:
+
+| Ranking | failure@10 | MRR@10 | Gold in top 50 | Top-5 pages hold a gold page | …all gold pages |
+|---|---|---|---|---|---|
+| dense (reference; reproduces 0.4027) | 0.403 | 0.299 | 0.886 | 0.450 | 0.376 |
+| BM25 | 0.658 | 0.159 | 0.698 | 0.228 | 0.208 |
+| dense + BM25, RRF | 0.450 | 0.262 | 0.852 | 0.383 | 0.342 |
+| **`bge-reranker-base` over dense top 50** | **0.362** | **0.356** | 0.886 | **0.517** | **0.436** |
+| `bge-reranker-base` over the RRF top 50 | 0.369 | 0.356 | 0.852 | 0.490 | 0.423 |
+
+- **BM25 and fusion are dropped for good.** Fusion is worse at 10 and shrinks
+  the pool's recall at 50.
+- **The reranker lifts MRR by 0.06 and improves the pages Phase D builds on.**
+  The hit@10 change is not significant on its own (+24 / −18).
+  - By type it helps metrics-generated most (MRR 0.39 to 0.49) and
+    domain-relevant barely (0.14 to 0.16). Query rewriting (E1) is still the
+    lever for domain-relevant.
+- **In the pipeline:** `run_filtered.py --rerank BAAI/bge-reranker-base`.
+  Scores are cached in `outputs/cache/rerank/`.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

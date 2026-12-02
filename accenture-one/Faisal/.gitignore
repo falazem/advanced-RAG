@@ -9,3 +9,7 @@ outputs/filtered*/**/*.jsonl
 outputs/filtered*/**/smoke/
 outputs/oracle*/**/per_question.csv
 outputs/oracle_smoke/
+# Every pipeline run folder (filtered*, d*_*, e_*): only scores.json / comparison.json are kept.
+outputs/*/rag_eval/**/per_question.csv
+outputs/*/rag_eval/**/*.jsonl
+outputs/*/rag_eval/**/smoke/
