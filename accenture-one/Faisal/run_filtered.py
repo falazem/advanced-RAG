@@ -5,17 +5,21 @@ Dmitry's ``config.OUT`` and ``config.CACHE`` point into ``../Dmitry/outputs``, w
 ``scores.json`` files are committed. This wrapper redirects both before the eval
 runs, so his results stay untouched:
 
-* results go to ``outputs/filtered/rag_eval/<strategy>/<level>/``;
+* results go to ``outputs/<out>/rag_eval/<strategy>/<level>/`` (``--out``, default ``filtered``);
 * the model-call cache goes to ``outputs/cache/filtered/`` (git-ignored), shared
-  by every run, so plain and table-aware use the same parse of each question.
+  by every run, so every arm uses the same parse of each question and re-runs are free;
+* ``--dataset`` swaps the golden set (default: v1, ``outputs/golden_dataset.jsonl``).
 
     python run_filtered.py run --strategy plain
-    python run_filtered.py run --strategy table_aware
+    python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
     python run_filtered.py compare --strategy table_aware   # against the unfiltered baseline
+
+Wrapper options go before the eval's own options.
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -25,24 +29,28 @@ sys.path.insert(0, str(DMITRY))
 
 import config  # noqa: E402  (Dmitry's config)
 
-config.OUT = HERE / "outputs" / "filtered"
-config.CACHE = HERE / "outputs" / "cache" / "filtered"
-config.LATENCIES = config.CACHE / "latencies.json"
-config.CACHE.mkdir(parents=True, exist_ok=True)
-
 
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] not in {"run", "compare"}:
-        print(__doc__)
-        return 2
-    command, argv = sys.argv[1], sys.argv[2:]
-    if command == "run":
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], add_help=False)
+    ap.add_argument("command", choices=("run", "compare"))
+    ap.add_argument("--out", default="filtered", help="output folder under outputs/")
+    ap.add_argument("--dataset", type=Path, default=None, help="golden dataset jsonl")
+    args, rest = ap.parse_known_args()
+
+    config.OUT = HERE / "outputs" / args.out
+    config.CACHE = HERE / "outputs" / "cache" / "filtered"
+    config.LATENCIES = config.CACHE / "latencies.json"
+    config.CACHE.mkdir(parents=True, exist_ok=True)
+    if args.dataset is not None:
+        config.GOLDEN = args.dataset.resolve()
+
+    if args.command == "run":
         from eval import run_rag_eval  # noqa: PLC0415
 
-        return run_rag_eval.main(argv)
+        return run_rag_eval.main(rest)
     from eval import compare_to_baseline  # noqa: PLC0415
 
-    sys.argv = [sys.argv[0], *argv]
+    sys.argv = [sys.argv[0], *rest]
     return compare_to_baseline.main()
 
 

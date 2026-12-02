@@ -103,24 +103,31 @@ context, and whether the reader uses it.
 - **Coverage is about 0.60** with the filter.
 - Raising only coverage, at today's use, caps correctness near 0.44.
 
-### 2. The prompt never allows a calculation
+### 2. The prompt is strict, and the reader declines evidence it has
 
 `INLINE_TEMPLATE` (`aieng/advanced_rag/evaluation/citations.py`):
 - says "Use only what the sources state. Add nothing from outside them";
 - allows one to three sentences, with no room to work anything out;
 - gives an exact fallback string, "Not stated in the provided sources.".
 
-**About 60% of FinanceBench questions need numerical reasoning**: ratios,
-margins, growth rates and unit conversions such as "answer in USD billions".
+**Correction from the Phase A judge audit.** The model does calculate when the
+question itself says "calculate" (fixed asset turnover, COGS margin, revenue
+growth: all correct). The prompt does not block arithmetic outright. The
+problem is how readily the model declines.
 
-**Metrics-generated questions show it most:**
-- Retrieval is fine: failure@10 is 0.21 when scoped to the gold filing.
-- The model still says "not stated" on 84% of them.
-- With a gold-page chunk in the top 10, 60% still abstain.
+**Metrics-generated questions show it most.** Retrieval is fine (failure@10
+0.21 scoped to the gold filing), yet 62% end in "not stated" with the filter
+on.
 
-A strict prompt and the weakest Gemini model together turn "the figures are
-here but must be combined" into "not stated". This is the cheapest lever, and
-the plan never tested it: the calculation test ran on 6 questions only.
+**34 questions had every gold page in the top 10 and still ended in "not
+stated":**
+- **About two-thirds are split tables.** The retrieved chunks cover the gold
+  page but hold only part of its figures: MGM accounts payable has 5 of 65
+  evidence numbers in the context, and Block working capital 7 of 67. Phase D
+  targets these.
+- **About a third are reader failures.** Every evidence number is in the
+  context and the model still declines: Amazon net income, Boeing's tax rate,
+  JPM's segments. Phases B and C target these.
 
 ### 3. A hit is not the same as having the evidence
 
@@ -241,6 +248,56 @@ Nothing here moves the metrics, but every later decision depends on it.
 4. **Judge audit.** Hand-check 20 verdicts (10 correct, 10 incorrect), half of
    them numerical, and record agreement. Rounding and unit tolerance matter
    once the model calculates.
+
+### Phase A results (2026-12-02)
+
+1. **Reproduction:** done (see the rerun above).
+2. **Metrics:** `analyze_run.py RUN [RUN_B]` adds, with no model calls:
+   - all-gold-pages coverage@k, page recall and precision@k;
+   - correct and "not stated" given covered;
+   - the wrong-answer rate;
+   - per-type and dev/test breakdowns;
+   - paired McNemar between two runs.
+
+   On the plain reference:
+   - all_pages@10 is 0.507 (hit@10 0.593);
+   - **with every gold page retrieved, correctness is only 0.49**;
+   - only 9 of the 35 multi-page questions are fully covered.
+
+   The dev/test split is in `outputs/split.json`: 51 + 27 dev, 99 + 38 test,
+   with a fixed seed. Kavita's judge-based null check is deferred to Phase C,
+   where answers gain a working section and exact-string abstention detection
+   stops being enough.
+3. **Null set v2:** `build_nulls_v2.py` writes
+   `outputs/golden_dataset_v2.jsonl` (150 + 65 nulls), for $0.50. v1 files are
+   untouched.
+   - **Kept:** 16 wrong-year nulls (`null_wfy_00839` dropped) and 16
+     nonexistent-segment nulls.
+   - **New:**
+     - 17 line-item nulls that fit the company's own industry (AMD's EPYC
+       revenue, Boeing's 737 against 787 revenue, Verizon's prepaid ARPA);
+     - 1 wrong-year null;
+     - 15 out-of-scope nulls: 7 about peers not in the corpus (Comcast,
+       Oracle, Capital One, ...) and 8 about things filings don't contain
+       (share price, analyst ratings, private remarks).
+   - **All 33 new nulls passed the CRUMQs check** (74 of 76 candidates
+     passed). I hand-checked two borderline ones against the corpus.
+   - **Today's reader declines all 65,** on both chunkings (1.00). It also
+     declines 61% of answerables, so it doesn't stress the guard. v2 earns its
+     keep from Phase C on.
+   - **The reference on v2:** `outputs/filtered_v2/rag_eval/plain/full`, with
+     correctness 0.313 (47) and null abstention 1.00 (65 of 65). Every later
+     arm is scored on v2.
+4. **Judge audit,** first pass by Claude. 20 attempted answers are in
+   `outputs/logs/judge_audit.jsonl` (git-ignored, FinanceBench text).
+   - **Judged correct (10):** all 10 agree.
+   - **Judged incorrect (10):** 6 agree. One is a clear judge error: CVS legal
+     battles, a valid "yes" with examples, marked wrong for omitting others.
+     Three are strict but defensible: AmEx regions against countries, Amcor's
+     87% employee share omitted, and PepsiCo's two $4.2B facilities not summed.
+   - **So the judge leans strict and passes no wrong answers.** Correctness may
+     be understated by a few points.
+   - **Still to do:** Faisal to confirm the four disputed verdicts.
 
 ## Phase B: oracle decomposition (about 1 h, about $2)
 
