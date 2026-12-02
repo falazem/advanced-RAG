@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Run Dmitry's filtered end-to-end eval, writing to a copy under this folder.
+
+Dmitry's ``config.OUT`` and ``config.CACHE`` point into ``../Dmitry/outputs``, whose
+``scores.json`` files are committed. This wrapper redirects both before the eval
+runs, so his results stay untouched:
+
+* results go to ``outputs/<out>/rag_eval/<strategy>/<level>/`` (``--out``, default ``filtered``);
+* the model-call cache goes to ``outputs/cache/filtered/`` (git-ignored), shared
+  by every run, so every arm uses the same parse of each question and re-runs are free;
+* ``--dataset`` swaps the golden set (default: v1, ``outputs/golden_dataset.jsonl``);
+* ``--reader reason`` swaps the baseline's INLINE_TEMPLATE for ``readers.REASON_TEMPLATE`` (the Phase B
+  winner), and makes citation parsing, the abstention check and the judges read only the final ``Answer:``
+  section. The per-question ``answer`` column keeps the full reply, working included;
+* ``--context {chunks,pages,pages_next}`` and ``--context-n N`` change what the reader sees (``context.py``,
+  Phase D): the top N chunks, or the whole pages of the top N chunks. Retrieval and the scored top 10 stay
+  as they are, so failure@10 and MRR are comparable across arms;
+* ``--rerank MODEL`` (Phase E) fetches the filtered dense top 50 and reorders it with a cross-encoder
+  (``retrieval_lab.CachedReranker``, scores cached on disk) before the context is built. The scored top 10
+  is then the reranked top 10, so failure@10 and MRR measure the reranker;
+* ``--rewrite`` (Phase E1/E2, ``rewrite.py``) searches with the question and with one to three rewritten
+  queries (one flash-lite call per question, cached; its cost is not in the per-question cost) and fuses the
+  dense rankings by RRF. The reader still sees the original question.
+
+    python run_filtered.py run --strategy plain
+    python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
+    python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2_reason --reader reason
+    python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out d1_pages --reader reason --context pages
+    python run_filtered.py compare --strategy table_aware   # against the unfiltered baseline
+
+Wrapper options go before the eval's own options.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DMITRY = HERE.parent / "Dmitry"
+sys.path.insert(0, str(DMITRY))
+
+import config  # noqa: E402  (Dmitry's config)
+
+
+def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
+    """Patch the eval module's prompt, token limit, citation parser and abstention check, in place."""
+    from readers import REASON_TEMPLATE, final_answer, is_abstention  # noqa: PLC0415
+
+    original_parse, original_abstention = module.parse_inline, module.abstention
+    module.INLINE_TEMPLATE = REASON_TEMPLATE
+    module.GEN_MAX_TOKENS = 2048
+
+    def parse_final(query_id, text, evidence):  # noqa: ANN001, ANN202
+        return original_parse(query_id, final_answer("reason", text), evidence)
+
+    def abstention_final(raw, parsed):  # noqa: ANN001, ANN202
+        final = final_answer("reason", raw)
+        return "exact" if is_abstention(final) else original_abstention(final, parsed)
+
+    module.parse_inline, module.abstention = parse_final, abstention_final
+
+
+def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False) -> None:  # noqa: ANN001
+    """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
+    from context import DEFAULT_N, build_context  # noqa: PLC0415
+    from stamping import Retrieval  # noqa: PLC0415
+
+    n = n or DEFAULT_N[mode]
+    if mode != "chunks":
+        config.MAX_CHARS = None  # whole pages: no per-source truncation in the prompt
+    from retrieval_lab import POOL, CachedReranker, rrf  # noqa: PLC0415
+
+    reranker = CachedReranker(rerank, strategy) if rerank else None
+
+    def retrieve_all(stamped, questions, parsed, level):  # noqa: ANN001, ANN202
+        texts = {c.chunk_id: c.text for c in stamped.index.chunks} if reranker else {}
+        queries: dict[str, list[str]] = {}
+        if rewrite:
+            import rewrite as rw  # noqa: PLC0415
+
+            queries = rw.rewrite_all([{"query_id": q.query_id, "question": q.question} for q in questions],
+                                     config.LLM(rw.MODEL, max_tokens=300))
+        out = {}
+        for i, q in enumerate(questions, 1):
+            began = time.perf_counter()
+            fetch = POOL if (reranker or rewrite) else max(config.K, n)
+            r = stamped.retrieve(parsed[q.query_id], stamped.encode([q.question])[0], level, k=fetch)
+            hits = r.hits
+            dense = [c for c, _ in hits]
+            # Rankings to fuse: the rewrite arm (question + rewritten queries, dense) and the reranked dense
+            # pool. With both flags they are fused by RRF (retrieval lab: failure@10 0.248, MRR 0.414), not
+            # reranked in sequence (reranking the rewrite pool with the question undid part of its gain).
+            rankings: list[list[str]] = []
+            if rewrite:
+                multi = [dense] + [
+                    [c for c, _ in stamped.retrieve(parsed[q.query_id], stamped.encode([t])[0], level, k=POOL).hits]
+                    for t in queries[q.query_id]]
+                rankings.append(rrf(*multi)[:POOL])
+            if reranker:
+                rs = reranker.score(q.query_id, q.question, [(c, texts[c]) for c in dense])
+                rankings.append(sorted(dense, key=lambda c: (-rs[c], c)))
+                if i % 25 == 0:
+                    reranker.save()
+            if rankings:
+                final = rankings[0] if len(rankings) == 1 else rrf(*rankings)[:POOL]
+                hits = [(c, 1.0 / (rank + 1)) for rank, c in enumerate(final)]
+            evidence = build_context(stamped, hits, mode, n)
+            out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
+        if reranker:
+            reranker.save()
+        return out
+
+    module.retrieve_all = retrieve_all
+    print(f"context: {mode}, n = {n}, rerank: {rerank or 'none'}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], add_help=False)
+    ap.add_argument("command", choices=("run", "compare"))
+    ap.add_argument("--out", default="filtered", help="output folder under outputs/")
+    ap.add_argument("--dataset", type=Path, default=None, help="golden dataset jsonl")
+    ap.add_argument("--reader", choices=("inline", "reason"), default="inline", help="generation prompt")
+    ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
+    ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
+    ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
+    ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
+    args, rest = ap.parse_known_args()
+    args.strategy_hint = lambda r: r[r.index("--strategy") + 1] if "--strategy" in r else "plain"
+
+    config.OUT = HERE / "outputs" / args.out
+    config.CACHE = HERE / "outputs" / "cache" / "filtered"
+    config.LATENCIES = config.CACHE / "latencies.json"
+    config.CACHE.mkdir(parents=True, exist_ok=True)
+    if args.dataset is not None:
+        config.GOLDEN = args.dataset.resolve()
+
+    if args.command == "run":
+        from eval import run_rag_eval  # noqa: PLC0415
+
+        if args.reader == "reason":
+            use_reasoning_reader(run_rag_eval)
+        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite:
+            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite)
+        return run_rag_eval.main(rest)
+    from eval import compare_to_baseline  # noqa: PLC0415
+
+    sys.argv = [sys.argv[0], *rest]
+    return compare_to_baseline.main()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

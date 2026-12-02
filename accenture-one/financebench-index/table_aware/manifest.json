@@ -1,0 +1,49 @@
+{
+ "format": 1,
+ "strategy": "table_aware",
+ "max_chars": 1200,
+ "embedder": "BAAI/bge-small-en-v1.5",
+ "distance": "dot (vectors L2-normalised)",
+ "chunks": 53773,
+ "filings": 84,
+ "chunks_sha256": "905d37a28165fd245d8ddda8102474c5278135629e4cc0f09af4cc10a982f3c9",
+ "qrels_questions": 150,
+ "qrels_uncovered": [
+  "financebench_id_00382"
+ ],
+ "dataset": "FinanceBench open sample",
+ "dataset_commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+ "parser_version": 1,
+ "versions": {
+  "docling": "2.140.0",
+  "sentence-transformers": "6.2.0",
+  "torch": "2.14.1+cpu",
+  "qdrant-client": "1.19.1",
+  "pyarrow": "22.0.0",
+  "numpy": "2.5.4"
+ },
+ "repo_commit": "bf47ce210090f0a31b024d4d65d557c294846625",
+ "built_at": "2026-12-01T21:57:05Z",
+ "files": {
+  "chunks.parquet": {
+   "sha256": "2f7ca68610481cb2b07e74206f0b7c71f396e9875b6f3003d76ac491cbf0d952",
+   "bytes": 7971606
+  },
+  "collection/collection.json": {
+   "sha256": "b344c2e0bc6d7dbac4880fba849a8aa8654686f9aa8bbbe9a8925d9f59db4286",
+   "bytes": 277
+  },
+  "collection/points.jsonl": {
+   "sha256": "2892c1ada9edee4debf9918f38ebd75e3ea0b13cac9634a26cfba458ec1ff103",
+   "bytes": 6014802
+  },
+  "collection/vectors.npy": {
+   "sha256": "7fcc08d08357b68f931d5af774183e69a74d735a819c6b76c6433ebe3fcb37a2",
+   "bytes": 82595456
+  },
+  "qrels.json": {
+   "sha256": "9e22350a3b93f11f15d32ea4eae610ce4d98f671b01e7791a03bf11fc27c31bb",
+   "bytes": 34054
+  }
+ }
+}

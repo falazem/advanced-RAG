@@ -1,0 +1,213 @@
+{
+  "strategy": "plain",
+  "parser_model": "gemini-3.5-flash-lite",
+  "k": 10,
+  "questions": 200,
+  "parser_accuracy": {
+    "company": {
+      "right": 147,
+      "wrong": 0,
+      "empty": 3
+    },
+    "fiscal_year": {
+      "right": 137,
+      "wrong": 3,
+      "empty": 10
+    },
+    "doc_type": {
+      "right": 6,
+      "wrong": 0,
+      "empty": 144
+    },
+    "fiscal_quarter": {
+      "right": 17,
+      "wrong": 1,
+      "empty": 132
+    },
+    "filing_date": {
+      "right": 2,
+      "wrong": 3,
+      "empty": 145
+    }
+  },
+  "retrieval": {
+    "filter: none": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.6174,
+      "hit_rate": 0.3826,
+      "recall_at_10": 0.131,
+      "mrr": 0.1652,
+      "ndcg_at_10": 0.1071,
+      "doc_hit_at_10": 0.86,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.62,
+      "mrr_all": 0.1641
+    },
+    "filter: company": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.5503,
+      "hit_rate": 0.4497,
+      "recall_at_10": 0.1629,
+      "mrr": 0.1875,
+      "ndcg_at_10": 0.1286,
+      "doc_hit_at_10": 0.9667,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.5533,
+      "mrr_all": 0.1863
+    },
+    "filter: company_year": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.4161,
+      "hit_rate": 0.5839,
+      "recall_at_10": 0.2449,
+      "mrr": 0.2898,
+      "ndcg_at_10": 0.2008,
+      "doc_hit_at_10": 0.9933,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.42,
+      "mrr_all": 0.2878
+    },
+    "filter: full": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.4027,
+      "hit_rate": 0.5973,
+      "recall_at_10": 0.2529,
+      "mrr": 0.296,
+      "ndcg_at_10": 0.2082,
+      "doc_hit_at_10": 0.9933,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.4067,
+      "mrr_all": 0.294
+    },
+    "library unscoped": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.6174,
+      "hit_rate": 0.3826,
+      "recall_at_10": 0.131,
+      "mrr": 0.1652,
+      "ndcg_at_10": 0.1071,
+      "doc_hit_at_10": 0.86,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.62,
+      "mrr_all": 0.1641
+    },
+    "scoped to gold filing": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.3557,
+      "hit_rate": 0.6443,
+      "recall_at_10": 0.2865,
+      "mrr": 0.3378,
+      "ndcg_at_10": 0.2404,
+      "doc_hit_at_10": 1.0,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.36,
+      "mrr_all": 0.3356
+    }
+  },
+  "filter": {
+    "none": {
+      "questions": 150,
+      "gold_filing_survival": 1.0,
+      "median_candidate_filings": 84.0,
+      "mean_candidate_filings": 84.0,
+      "relaxed_rate": 0.0,
+      "unfiltered_rate": 1.0,
+      "dropped_counts": {},
+      "lost_query_ids": []
+    },
+    "company": {
+      "questions": 150,
+      "gold_filing_survival": 1.0,
+      "median_candidate_filings": 3.0,
+      "mean_candidate_filings": 4.67,
+      "relaxed_rate": 0.0,
+      "unfiltered_rate": 0.02,
+      "dropped_counts": {},
+      "lost_query_ids": []
+    },
+    "company_year": {
+      "questions": 150,
+      "gold_filing_survival": 0.9933,
+      "median_candidate_filings": 1.0,
+      "mean_candidate_filings": 2.08,
+      "relaxed_rate": 0.0133,
+      "unfiltered_rate": 0.0067,
+      "dropped_counts": {
+        "fiscal_year": 2
+      },
+      "lost_query_ids": [
+        "financebench_id_00651"
+      ]
+    },
+    "full": {
+      "questions": 150,
+      "gold_filing_survival": 0.9933,
+      "median_candidate_filings": 1.0,
+      "mean_candidate_filings": 1.98,
+      "relaxed_rate": 0.04,
+      "unfiltered_rate": 0.0067,
+      "dropped_counts": {
+        "fiscal_year": 2,
+        "fiscal_quarter": 1,
+        "filing_date": 3
+      },
+      "lost_query_ids": [
+        "financebench_id_00651"
+      ]
+    }
+  },
+  "paired_vs_none": {
+    "company": {
+      "fixed": 10,
+      "broken": 0
+    },
+    "company_year": {
+      "fixed": 31,
+      "broken": 1
+    },
+    "full": {
+      "fixed": 33,
+      "broken": 1
+    }
+  },
+  "nulls": {
+    "nonexistent_segment": {
+      "questions": 16,
+      "company_parsed_right": 15,
+      "relaxed": 0,
+      "median_filings": 1.0,
+      "unfiltered": 0
+    },
+    "unreported_line_item": {
+      "questions": 17,
+      "company_parsed_right": 16,
+      "relaxed": 1,
+      "median_filings": 1.0,
+      "unfiltered": 0
+    },
+    "wrong_fiscal_year": {
+      "questions": 17,
+      "company_parsed_right": 17,
+      "relaxed": 17,
+      "median_filings": 3.0,
+      "unfiltered": 0
+    }
+  },
+  "reproduces_baseline": true,
+  "consistent_filters": [
+    117,
+    117
+  ],
+  "mean_search_ms": {
+    "none": 30.2,
+    "company": 360.0,
+    "company_year": 370.3,
+    "full": 368.8
+  }
+}
