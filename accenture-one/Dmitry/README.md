@@ -14,11 +14,14 @@ Run everything from this folder with the repository venv.
 
 ```bash
 cd accenture-one/Dmitry
-../../.venv/bin/python -m pytest tests -q                    # 80 tests, about 20 s, no key needed
+../../.venv/bin/python -m pytest tests -q                    # 84 tests, about 20 s, no key needed
 ../../.venv/bin/python ask.py                                # try the filter interactively
 ../../.venv/bin/python -m eval.run_filter_eval               # retrieval only, about 8 min
 ../../.venv/bin/python -m eval.run_rag_eval                  # end to end with RAGAS, about 25 min
 ../../.venv/bin/python -m eval.compare_to_baseline           # against the team baseline
+../../.venv/bin/python -m eval.run_rerank_eval               # reranker vs dense at several depths, retrieval only, about 30 min
+../../.venv/bin/python -m eval.run_rag_eval --k 20 --rewrite --prompt compute --name k20_rewrite_compute   # the best run so far
+../../.venv/bin/python -m eval.compare_to_baseline --k 20 --name k20_rewrite_compute
 ```
 
 **Needs**
@@ -43,17 +46,20 @@ metadata.py     stamps a filing from its name and the document-information file 
 parser.py       question -> Parsed with a model: parse_batch, ParseOutcome, grade
 filtering.py    resolve (relaxation), strictness levels, FilterResult, FilterStats
 stamping.py     stamps every chunk in the store, filtered search, StampedIndex, verify
+rewrite.py      question -> retrieval query with a model (Rewrite, rewrite_batch)
+prompts.py      COMPUTE_TEMPLATE: the reader prompt that allows arithmetic (not the baseline's)
 ask.py          interactive terminal for the filter, with retrieval on request
 eval/           the evaluations
   run_filter_eval.py       retrieval only: every strictness level on the golden set
-  run_rag_eval.py          end to end: parse, filter, retrieve, answer, judge, RAGAS, citations, cost
+  run_rerank_eval.py       retrieval only: cross-encoder reranker against dense at k = 3 to 50
+  run_rag_eval.py          end to end: parse, [rewrite], filter, retrieve, [rerank], answer, judge, RAGAS, citations, cost
   compare_to_baseline.py   our run against the baseline, metric by metric and question by question
   scoring.py               retrieval metrics, the abstention rule, aggregates over a run's results
   report.py                result models: QuestionResult per question, RagReport for the aggregate
   ragas_metrics.py         RAGAS faithfulness and relevance (Faisal's, import line changed)
 scripts/        optional setup and checks (see below)
 data/           filings.json, the stamped filings table (committed)
-outputs/        summaries worth keeping: scores.json and comparison_*.json
+outputs/        summaries worth keeping: scores.json, comparison_*.json, rerank_eval/*.json
 tests/          unit tests; conftest.py and helpers.py hold the shared path and test doubles
 ```
 
@@ -231,6 +237,64 @@ hit higher but finds one less often, as in RI3. Table-aware was run for retrieva
   and 0.71 s to 1.64 s. Of that, the parser call is 0.65 s and a filtered search is 0.41 s against 0.07 s
   unfiltered, because Qdrant's in-process mode has no payload index. That search time is the larger, fixable part.
 
+## Improving the answers: depth, rewrite, reranker, compute prompt
+
+Filtering fixed which filing is searched. The remaining problem was that the reader declined 61% of the
+answerable questions. In the k = 20 run, 78 of 150 were declined: 26 because the gold chunk was not retrieved, and
+**52 although it was**. Reading those showed why: a chunk counts as a hit by page overlap, so it can be the right
+region of the filing without holding the figure (a narrative paragraph beside the table, an auditor's report beside
+the balance sheet), and the ratio questions need several line items plus arithmetic that the baseline prompt
+forbids. Four changes were tried, each end to end on all 200 questions (plain index, filter `full`).
+
+| Run | Correct (of 150) | Correct on attempted | False abstention | Failure@10 / MRR@10 | s / question | $ / question |
+|---|---|---|---|---|---|---|
+| Baseline | 30 (0.200) | 0.811 | 75% | 0.617 / 0.165 | 0.71 | 0.0012 |
+| Filter, k = 10 | 48 (0.320) | 0.814 | 61% | 0.403 / 0.296 | 1.64 | 0.0015 |
+| Filter, k = 20 | 59 (0.393) | 0.819 | 52% | 0.403 / 0.296 | 1.73 | 0.0026 |
+| + compute prompt | 71 (0.473) | 0.910 | 48% | 0.403 / 0.296 | 1.75 | 0.0027 |
+| **+ query rewrite** | **71 (0.473)** | 0.866 | 45% | **0.282 / 0.436** | 2.33 | 0.0030 |
+| + reranker (pool 50) | 74 (0.493) | 0.832 | 41% | 0.309 / 0.354 | 13.8 | 0.0030 |
+
+Each row adds to the one above. Against the baseline the last run fixes 46 questions and breaks 2 (exact McNemar
+p < 0.001). Correct abstention on the 50 nulls is 0.98 through the rewrite run and 0.96 with the reranker.
+
+- **Reading 20 chunks instead of 10: +11 correct** (48 to 59), at twice the input tokens (about 8,000) and cost,
+  and almost no extra latency. Accuracy on attempted questions is unchanged, so the model answers more and not
+  worse. Citation precision (ALCE) falls from 0.721 to 0.652, since the answer cites from more chunks.
+- **Compute prompt: +12 correct** (59 to 71), the largest single gain, at no real cost. `prompts.py` keeps the
+  baseline's citation format and lets the reader do arithmetic on stated figures, with the inputs shown and
+  cited, and decline only when a figure is missing. Accuracy on attempted rises to 0.91. **This is not the
+  baseline prompt**: the run's `scores.json` says so, and numbers that use it are a labelled variant.
+- **Query rewrite: retrieval much better, answers not yet.** A small model rewrites the question into a search
+  query (company and period, the statement the figures live in, the line items a ratio needs). It cuts failure@10
+  from 0.403 to 0.282 and lifts MRR from 0.296 to 0.436, the best retrieval of any run, for about 0.6 s and
+  $0.0003 per question. Correct answers stay at 71: the extra chunks it finds land mostly on questions that are
+  still declined or answered wrongly. The rewrite steers the dense search only; the reader sees the original question.
+- **Reranker: +3 correct for 11 s more.** `bge-reranker-base` over the top 50 dense chunks, keeping 20, costs about
+  11.5 s per question on this 8-core CPU. It also scores against the original question, which now disagrees with
+  the rewritten search, and failure@10 gets worse (0.282 to 0.309). Not worth its latency as built.
+
+**Reranker alone, retrieval only** (`eval.run_rerank_eval`, filter `full`, dense candidates 50, no rewrite):
+
+| k | Dense failure / MRR | Reranked failure / MRR |
+|---|---|---|
+| 3 | 0.638 / 0.257 | 0.591 / 0.315 |
+| 5 | 0.550 / 0.277 | 0.483 / 0.340 |
+| 10 | 0.403 / 0.296 | 0.362 / 0.356 |
+| 20 | 0.248 / 0.306 | 0.201 / 0.367 |
+| 50 | 0.114 / 0.311 | 0.114 / 0.369 |
+
+On its own the reranker helps (failure@10 0.403 to 0.362), but reading dense at k = 20 helps more (0.248), and
+the gold chunk is in the dense top 50 for only 88.6% of questions, which caps both.
+
+**Where this leaves the pipeline.** The best trade-off is **filter + rewrite + k = 20 + compute prompt**: 71 correct
+(0.47, against 0.20), the best retrieval, 2.3 s and $0.0030 per question, nulls at 0.98. The reranker run
+reaches 74 but at 13.8 s.
+
+Caveats: the rewrite prompt, the compute prompt and these settings were all chosen while looking at the same 150
+questions, so the gains are upper estimates; each is a single run with no variance estimate; and the judge compares a
+computed answer with the golden answer, which was not spot-checked for loose numeric matches.
+
 ## How it works, and why
 
 ```
@@ -269,7 +333,11 @@ question -> parser -> resolve() -> vector store -> top-k chunks -> the baseline'
   times in 5 attempts). Cache the parse.
 - **Three questions never name the company**, so no filter helps there.
 - **The reader is not told the asked year.** For a wrong-year null it declines from the filing labels alone.
-- **Dense retrieval only**, and table-aware was not run end to end.
+- **Dense retrieval only** (the reranker is optional and slow), and table-aware was not run end to end.
+- **The compute prompt departs from the baseline prompt.** Its numbers are not like for like with Faisal's.
+- **The reranker scores against the original question, not the rewrite.** Giving it the rewrite is untested.
+- **Citation precision falls with depth** (ALCE 0.721 at k = 10, 0.652 at k = 20): a cost for use cases that
+  need traceable answers.
 
 ## Where the remaining failures are
 
@@ -286,8 +354,11 @@ right filing, and 44 of them searched a single filing. Offline analysis (no mode
 - **Page-level statement tags would help little**: questions that name a financial statement already fail only
   29% of the time, against 47% for the rest.
 
-These are proxies (numbers present in the context), not measured answers, so Parts 2 and 3 should confirm them
-with a run: page expansion first, then a reranker.
+These were proxies (numbers present in the context). The runs above then measured the reranker, deeper reading,
+the rewrite and the compute prompt directly, and they confirm that context depth and arithmetic were the
+bottleneck. **Still untried: page expansion** (the whole page of the top 5 chunks, 97% of the evidence on the
+proxy) **and a calculator step** for the ratio questions, which are the next levers for the 76 questions that
+are still wrong or declined in the best run.
 
 ## Hardening plans
 
