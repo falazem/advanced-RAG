@@ -1,0 +1,11 @@
+# Local response caches and run logs: rebuildable, and the cache holds FinanceBench (CC BY-NC 4.0) text.
+outputs/cache/
+outputs/logs/
+
+# Per-question data of a run (and the retrieved chunks, which are filing text). A re-run regenerates it for
+# free, because every model call is cached; the scores.json and comparison_*.json summaries are what is kept.
+outputs/**/per_question.csv
+outputs/**/*.jsonl
+
+__pycache__/
+.pytest_cache/
