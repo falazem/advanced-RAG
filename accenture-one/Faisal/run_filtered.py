@@ -20,7 +20,8 @@ runs, so his results stay untouched:
   is then the reranked top 10, so failure@10 and MRR measure the reranker;
 * ``--rewrite`` (Phase E1/E2, ``rewrite.py``) searches with the question and with one to three rewritten
   queries (one flash-lite call per question, cached; its cost is not in the per-question cost) and fuses the
-  dense rankings by RRF. The reader still sees the original question.
+  dense rankings by RRF. The reader still sees the original question;
+* ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``).
 
     python run_filtered.py run --strategy plain
     python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
@@ -63,9 +64,14 @@ def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
     module.parse_inline, module.abstention = parse_final, abstention_final
 
 
-def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False) -> None:  # noqa: ANN001
+def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False,  # noqa: ANN001
+                hybrid_extra: int | None = None) -> None:
     """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
+    import context  # noqa: PLC0415
     from context import DEFAULT_N, build_context  # noqa: PLC0415
+
+    if hybrid_extra is not None:
+        context.HYBRID_EXTRA = hybrid_extra
     from stamping import Retrieval  # noqa: PLC0415
 
     n = n or DEFAULT_N[mode]
@@ -114,7 +120,7 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
         return out
 
     module.retrieve_all = retrieve_all
-    print(f"context: {mode}, n = {n}, rerank: {rerank or 'none'}")
+    print(f"context: {mode}, n = {n}, hybrid extra = {context.HYBRID_EXTRA}, rerank: {rerank or 'none'}, rewrite: {rewrite}")
 
 
 def main() -> int:
@@ -126,6 +132,7 @@ def main() -> int:
     ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
     ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
     ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
+    ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
     args, rest = ap.parse_known_args()
     args.strategy_hint = lambda r: r[r.index("--strategy") + 1] if "--strategy" in r else "plain"
@@ -143,7 +150,8 @@ def main() -> int:
         if args.reader == "reason":
             use_reasoning_reader(run_rag_eval)
         if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite:
-            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite)
+            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite,
+                        args.hybrid_extra)
         return run_rag_eval.main(rest)
     from eval import compare_to_baseline  # noqa: PLC0415
 

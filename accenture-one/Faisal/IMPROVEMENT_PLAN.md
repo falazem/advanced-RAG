@@ -611,6 +611,34 @@ exactly:
   cross-encoder (about 40 min of CPU per pass). Investigate the faithfulness drop
   (0.94 to 0.89) before treating fused as strictly better.
 
+**Deeper context: more chunks after the pages** (`--hybrid-extra`, fused +
+hybrid, `outputs/e_fused_hybrid_x20/` $4.67 and `outputs/e_fused_hybrid_x45/`
+$6.47). The hybrid context adds 10, 20 or 45 chunks after the pages of the top
+5. Retrieval and the scored top 10 are unchanged, so failure@10 and MRR stay at
+0.248 / 0.414. The fused ranking holds a gold chunk at rank 10 for 0.752 of the
+questions, at rank 20 for 0.839 and at rank 50 for 0.893.
+
+| Metric | +10 chunks (reference) | +20 chunks | +45 chunks |
+|---|---|---|---|
+| Correctness | 0.653 (98) | 0.673 (101) | **0.687 (103)** |
+| Test split (99) | 0.677 | 0.687 | **0.717** |
+| False "not stated" | 0.240 | 0.233 | **0.187** |
+| Wrong answers | 0.107 | **0.093** | 0.127 |
+| v2 nulls declined | **65 / 65** | 64 / 65 | **65 / 65** |
+| Faithfulness | 0.889 | **0.894** | 0.865 |
+| Prompt tokens / cost per question | 12.8k / $0.0046 | 16.4k / $0.0057 | 23.0k / $0.0077 |
+| Domain / metrics / novel | 0.58 / 0.74 / 0.64 | 0.56 / 0.80 / 0.66 | 0.60 / 0.84 / 0.62 |
+
+- **Against +10:** +9 / −6 for +20 (p = 0.61), +12 / −7 for +45 (p = 0.36).
+  Neither is significant.
+- **The trade:** +45 turns 8 "not stated" into 5 more correct and 3 more wrong
+  answers. Its wrong-answer rate (0.127) is the highest of any kept arm, and
+  faithfulness falls again. +20 gains less but lowers the wrong-answer rate.
+- **Decision:** +45 is the best point estimate on correctness and on the test
+  split. +20 is the balanced choice when wrong answers count against us. The
+  next experiments (statement router, retry) run on +20, since they add context
+  of their own.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.
