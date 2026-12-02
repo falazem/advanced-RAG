@@ -1,0 +1,4 @@
+# Local response cache, chunk memo, latencies, and ingest logs: rebuildable, and the
+# cache holds FinanceBench (CC BY-NC 4.0) text, so it is never committed.
+outputs/cache/
+outputs/logs/
