@@ -585,6 +585,32 @@ scores it on retrieval alone, for about $0.05.
 - **The two arms are complementary:** reranker + hybrid or rewrite + hybrid is
   right on 104 questions.
 
+**End to end, rewrite and reranker fused + hybrid** (`--rewrite --rerank`,
+`outputs/e_fused_hybrid/`, $3.64). The run reproduces the lab's retrieval
+exactly:
+
+| Metric | Rewrite + hybrid | Fused + hybrid |
+|---|---|---|
+| Correctness | 0.640 (96) | **0.653 (98)** |
+| Test split (99) | 0.647 | **0.677** |
+| False "not stated" | 0.260 | **0.240** |
+| Wrong answers | **0.100** | 0.107 |
+| v2 nulls declined | 64 / 65 | **65 / 65** |
+| failure@10 / MRR | 0.289 / 0.404 | **0.248 / 0.414** |
+| all_pages@10 | 0.633 | **0.653** |
+| Faithfulness | **0.940** | 0.889 |
+| Domain / metrics / novel | 0.58 / 0.76 / 0.58 | 0.58 / 0.74 / 0.64 |
+| Cost / question | $0.0047 | $0.0046 + CPU rerank |
+
+- **Against rewrite + hybrid:** +13 / −11 on correctness (p = 0.84), +16 / −10
+  on hit@10 (p = 0.33). Every point estimate moves the right way except
+  faithfulness, but none of the differences is significant.
+- **Against the Phase C reference:** +45 / −4 (p < 10⁻⁸).
+- **Decision:** fused + hybrid is the best point estimate and the new reference
+  configuration. Rewrite + hybrid is the cheaper equal, since it needs no
+  cross-encoder (about 40 min of CPU per pass). Investigate the faithfulness drop
+  (0.94 to 0.89) before treating fused as strictly better.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.
