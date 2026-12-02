@@ -17,7 +17,10 @@ runs, so his results stay untouched:
   as they are, so failure@10 and MRR are comparable across arms;
 * ``--rerank MODEL`` (Phase E) fetches the filtered dense top 50 and reorders it with a cross-encoder
   (``retrieval_lab.CachedReranker``, scores cached on disk) before the context is built. The scored top 10
-  is then the reranked top 10, so failure@10 and MRR measure the reranker.
+  is then the reranked top 10, so failure@10 and MRR measure the reranker;
+* ``--rewrite`` (Phase E1/E2, ``rewrite.py``) searches with the question and with one to three rewritten
+  queries (one flash-lite call per question, cached; its cost is not in the per-question cost) and fuses the
+  dense rankings by RRF. The reader still sees the original question.
 
     python run_filtered.py run --strategy plain
     python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
@@ -60,7 +63,7 @@ def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
     module.parse_inline, module.abstention = parse_final, abstention_final
 
 
-def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str) -> None:  # noqa: ANN001
+def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False) -> None:  # noqa: ANN001
     """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
     from context import DEFAULT_N, build_context  # noqa: PLC0415
     from stamping import Retrieval  # noqa: PLC0415
@@ -68,25 +71,42 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
     n = n or DEFAULT_N[mode]
     if mode != "chunks":
         config.MAX_CHARS = None  # whole pages: no per-source truncation in the prompt
-    reranker = None
-    if rerank:
-        from retrieval_lab import POOL, CachedReranker  # noqa: PLC0415
+    from retrieval_lab import POOL, CachedReranker, rrf  # noqa: PLC0415
 
-        reranker = CachedReranker(rerank, strategy)
+    reranker = CachedReranker(rerank, strategy) if rerank else None
 
     def retrieve_all(stamped, questions, parsed, level):  # noqa: ANN001, ANN202
         texts = {c.chunk_id: c.text for c in stamped.index.chunks} if reranker else {}
+        queries: dict[str, list[str]] = {}
+        if rewrite:
+            import rewrite as rw  # noqa: PLC0415
+
+            queries = rw.rewrite_all([{"query_id": q.query_id, "question": q.question} for q in questions],
+                                     config.LLM(rw.MODEL, max_tokens=300))
         out = {}
         for i, q in enumerate(questions, 1):
             began = time.perf_counter()
-            fetch = POOL if reranker else max(config.K, n)
+            fetch = POOL if (reranker or rewrite) else max(config.K, n)
             r = stamped.retrieve(parsed[q.query_id], stamped.encode([q.question])[0], level, k=fetch)
             hits = r.hits
+            dense = [c for c, _ in hits]
+            # Rankings to fuse: the rewrite arm (question + rewritten queries, dense) and the reranked dense
+            # pool. With both flags they are fused by RRF (retrieval lab: failure@10 0.248, MRR 0.414), not
+            # reranked in sequence (reranking the rewrite pool with the question undid part of its gain).
+            rankings: list[list[str]] = []
+            if rewrite:
+                multi = [dense] + [
+                    [c for c, _ in stamped.retrieve(parsed[q.query_id], stamped.encode([t])[0], level, k=POOL).hits]
+                    for t in queries[q.query_id]]
+                rankings.append(rrf(*multi)[:POOL])
             if reranker:
-                rs = reranker.score(q.query_id, q.question, [(c, texts[c]) for c, _ in hits])
-                hits = sorted(((c, rs[c]) for c, _ in hits), key=lambda h: (-h[1], h[0]))
+                rs = reranker.score(q.query_id, q.question, [(c, texts[c]) for c in dense])
+                rankings.append(sorted(dense, key=lambda c: (-rs[c], c)))
                 if i % 25 == 0:
                     reranker.save()
+            if rankings:
+                final = rankings[0] if len(rankings) == 1 else rrf(*rankings)[:POOL]
+                hits = [(c, 1.0 / (rank + 1)) for rank, c in enumerate(final)]
             evidence = build_context(stamped, hits, mode, n)
             out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
         if reranker:
@@ -105,6 +125,7 @@ def main() -> int:
     ap.add_argument("--reader", choices=("inline", "reason"), default="inline", help="generation prompt")
     ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
     ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
+    ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
     args, rest = ap.parse_known_args()
     args.strategy_hint = lambda r: r[r.index("--strategy") + 1] if "--strategy" in r else "plain"
@@ -121,8 +142,8 @@ def main() -> int:
 
         if args.reader == "reason":
             use_reasoning_reader(run_rag_eval)
-        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank:
-            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest))
+        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite:
+            use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite)
         return run_rag_eval.main(rest)
     from eval import compare_to_baseline  # noqa: PLC0415
 

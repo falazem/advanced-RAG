@@ -48,6 +48,33 @@
    "all_pages@10": 0.5772,
    "pages5_any": 0.4899,
    "pages5_all": 0.4228
+  },
+  "rw_multi": {
+   "fail@10": 0.2886,
+   "rr": 0.4042,
+   "hit@20": 0.8188,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.6376,
+   "pages5_any": 0.5839,
+   "pages5_all": 0.5034
+  },
+  "rerank_rw_multi": {
+   "fail@10": 0.3289,
+   "rr": 0.3695,
+   "hit@20": 0.8054,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.5973,
+   "pages5_any": 0.5235,
+   "pages5_all": 0.4631
+  },
+  "rw_multi+rerank_dense": {
+   "fail@10": 0.2483,
+   "rr": 0.4136,
+   "hit@20": 0.8389,
+   "hit@50": 0.8926,
+   "all_pages@10": 0.6577,
+   "pages5_any": 0.5772,
+   "pages5_all": 0.5101
   }
  },
  "by_type": {
@@ -120,8 +147,50 @@
     "fail@10": 0.3265,
     "rr": 0.3999
    }
+  },
+  "rw_multi": {
+   "domain-relevant": {
+    "fail@10": 0.48,
+    "rr": 0.2267
+   },
+   "metrics-generated": {
+    "fail@10": 0.08,
+    "rr": 0.5907
+   },
+   "novel-generated": {
+    "fail@10": 0.3061,
+    "rr": 0.3949
+   }
+  },
+  "rerank_rw_multi": {
+   "domain-relevant": {
+    "fail@10": 0.56,
+    "rr": 0.1433
+   },
+   "metrics-generated": {
+    "fail@10": 0.14,
+    "rr": 0.5291
+   },
+   "novel-generated": {
+    "fail@10": 0.2857,
+    "rr": 0.4376
+   }
+  },
+  "rw_multi+rerank_dense": {
+   "domain-relevant": {
+    "fail@10": 0.36,
+    "rr": 0.2142
+   },
+   "metrics-generated": {
+    "fail@10": 0.08,
+    "rr": 0.5796
+   },
+   "novel-generated": {
+    "fail@10": 0.3061,
+    "rr": 0.4479
+   }
   }
  },
- "rerank_pairs_scored_this_run": 9550,
- "rerank_seconds_this_run": 2344.0
+ "rerank_pairs_scored_this_run": 0,
+ "rerank_seconds_this_run": 0.0
 }

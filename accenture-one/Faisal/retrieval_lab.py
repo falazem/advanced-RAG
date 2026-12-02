@@ -172,6 +172,7 @@ def main() -> int:
             rs.update(reranker.score(qid, question, [(c, texts[c]) for c in multi]))
             arms["rw_multi"] = multi
             arms["rerank_rw_multi"] = sorted(multi, key=lambda c: (-rs[c], c))
+            arms["rw_multi+rerank_dense"] = rrf(multi, arms["rerank_dense"])[:POOL]
         qrels = stamped.qrels.get(qid, set())
         for arm, ranking in arms.items():
             rows.append({"query_id": qid, "question_type": g["question_type"], "arm": arm, "covered": int(bool(qrels)),

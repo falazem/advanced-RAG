@@ -548,6 +548,43 @@ reader, v2 nulls), for $6.21.
   of 150, with 90 correct, so precision on attempted is 0.81. The null guard
   holds (64 of 65; `null_wfy_06741` missed).
 
+### Phase E1/E2, query rewriting (2026-12-02)
+
+`rewrite.py` makes one flash-lite call per question and returns one to three
+queries that name the statement and line items. `retrieval_lab.py --rewrite`
+scores it on retrieval alone, for about $0.05.
+
+| Ranking (149 covered) | failure@10 | MRR@10 | all_pages@10 | Top-5 pages hold a gold page |
+|---|---|---|---|---|
+| dense | 0.403 | 0.299 | 0.510 | 0.450 |
+| reranker over dense | 0.362 | 0.356 | 0.564 | 0.517 |
+| **rewrite: RRF of the question + rewritten queries** | 0.289 | 0.404 | 0.638 | **0.584** |
+| rewrite, then reranked with the question | 0.329 | 0.370 | 0.597 | 0.524 |
+| **rewrite RRF + reranked dense, fused** | **0.248** | **0.414** | **0.658** | 0.577 |
+
+- **Rewrite against dense:** hit@10 +22 / −5 (p = 0.002), MRR p < 0.0001.
+  Domain-relevant MRR goes from 0.14 to 0.23, metrics-generated from 0.39 to
+  0.59.
+- **Reranking the rewrite pool with the original question hurts.** Fusing the
+  two rankings helps instead (hit@10 +16 / −10 against rewrite alone).
+
+**End to end, rewrite + hybrid** (`outputs/e_rewrite_hybrid/`, $3.67):
+
+| Metric | Value |
+|---|---|
+| Correctness | **0.640** (96 of 150), test split 0.647 |
+| False "not stated" | 0.260 |
+| Wrong answers | 0.100 |
+| v2 nulls declined | 64 / 65 |
+| failure@10 / MRR | 0.289 / 0.404 |
+| Faithfulness | 0.940 |
+| Domain / metrics / novel | 0.58 / 0.76 / 0.58 |
+
+- **Against the Phase C reference:** +43 / −4 (p < 10⁻⁸).
+- **Against reranker + hybrid:** +14 / −8 (p = 0.29).
+- **The two arms are complementary:** reranker + hybrid or rewrite + hybrid is
+  right on 104 questions.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.
