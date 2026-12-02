@@ -78,12 +78,36 @@ def page_evidence(
     return out
 
 
-def build_context(stamped: Any, hits: Sequence[tuple[str, float]], mode: str, n: int) -> list[Evidence]:
-    """The reader's sources for one question."""
+STATEMENT_MAX_CHARS = 30_000  # cap on the statement router's added pages (``statements.py``)
+
+
+def statement_evidence(
+    wanted: Sequence[tuple[str, int]], on_screen: set[tuple[str, int]], page_chunk: Mapping[tuple[str, int], str],
+    max_chars: int = STATEMENT_MAX_CHARS,
+) -> list[Evidence]:
+    """Whole statement pages not already shown. Each carries a chunk id on that page, so citations still score."""
+    out: list[Evidence] = []
+    used = 0
+    for doc, page in wanted:
+        if (doc, page) in on_screen or (doc, page) not in page_chunk:
+            continue
+        text = page_text(doc, page)
+        if not text or not text.strip() or (out and used + len(text) > max_chars):
+            continue
+        out.append(Evidence(text=text, provenance=Provenance(doc_id=doc, chunk_id=page_chunk[(doc, page)], page=page + 1), score=0.0))
+        used += len(text)
+    return out
+
+
+def build_context(stamped: Any, hits: Sequence[tuple[str, float]], mode: str, n: int,
+                  statements: Sequence[tuple[str, int]] = (), page_chunk: Mapping[tuple[str, int], str] | None = None) -> list[Evidence]:
+    """The reader's sources for one question. ``statements`` are (filing, 0-based page) pairs to add after the pages."""
     if mode == "chunks":
         return stamped.evidence(list(hits[:n]))
     pages = {cid: stamped.payloads[cid]["pages"] for cid, _ in hits}
     shown = page_evidence(hits, pages, n=n, next_page=mode in ("pages_next", "hybrid"))
+    if statements and page_chunk is not None:
+        shown = shown + statement_evidence(statements, {(e.provenance.doc_id, e.provenance.page - 1) for e in shown}, page_chunk)
     if mode != "hybrid":
         return shown
     on_screen = {(e.provenance.doc_id, e.provenance.page - 1) for e in shown}

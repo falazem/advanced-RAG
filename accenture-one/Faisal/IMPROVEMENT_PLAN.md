@@ -639,6 +639,74 @@ questions, at rank 20 for 0.839 and at rank 50 for 0.893.
   next experiments (statement router, retry) run on +20, since they add context
   of their own.
 
+### Phase F, statement router and definitions sheet (2026-12-02)
+
+**Why.** On the fused + 10 run, 52 answerable questions were wrong or declined:
+- 23 had no gold chunk in the top 10;
+- 18 had one, yet the reader said "not stated";
+- 11 had one and the reader answered wrongly.
+
+The working of the 18 showed two patterns. Half had one statement but not the other the question needs (cash
+from operations but no current liabilities, the income statement but not accounts payable, a balance sheet cut
+off before inventories). The other half were judgement or absence questions. A check of every
+"expression = result" step in four runs found only 2 real arithmetic slips (one subtraction, one rounding). The
+wrong numbers came from wrong inputs and wrong formulas, so a calculator tool was not built.
+
+**Statement router** (`statements.py`, `--statements`), no model calls:
+- **Finding the statements.** Every Docling page is scored by how many standard line items of a balance sheet,
+  income statement or cash flow statement appear as table rows, plus a bonus when the statement's title is on
+  the page. Among pages within a point of the best score, the one nearest the other statements wins, which
+  separates the income statement from MD&A summary tables. The page before or after is added when the
+  statement's first or last line is on it. 76, 79 and 75 of the 84 filings get a balance sheet, income
+  statement and cash flow statement.
+- **Deciding which ones a question needs.** `needed` reads the question and its rewrites using general analyst
+  vocabulary ("quick ratio" implies the balance sheet; "free cash flow", the cash flow statement).
+- **Adding them.** The needed statement pages of the top chunk's filing are added after the retrieved pages,
+  capped at 30k characters.
+- **Offline gate, using the gold filing:** the router pages hold a gold page for 78 of 150 questions, including
+  all 50 metrics-generated ones and 10 of the 18 "evidence retrieved, not stated" questions.
+- **The year rule.** The first run answered a wrong-year null: the Walmart FY2021–FY2023 question, answered from
+  the FY2019 filing's statements. The router therefore stays off when the filter had to drop the fiscal year,
+  which is how all 17 wrong-year nulls resolve. That changed no answerable result.
+
+**Definitions sheet** (`readers.DEFINITIONS`, `--reader defs`): standard formulas, added before the abstention
+rule:
+- gross margin is not operating margin;
+- EBITDA uses the depreciation and amortization line, not content amortization;
+- free cash flow conversion is free cash flow / net income;
+- averages of balance-sheet items, DPO, DIO, DSO, ROA, CAGR and the cash conversion cycle;
+- an N-year average of a ratio is the mean of the yearly values;
+- "improving" compares the latest period with the one before;
+- round only at the end.
+
+A definition stated in the question wins.
+
+| Metric | +20 chunks (reference) | + statement router (year rule) | + router + definitions |
+|---|---|---|---|
+| Correctness | 0.673 (101) | **0.733 (110)** | 0.740 (111) |
+| Test split (99) | 0.687 | 0.758 | **0.768** |
+| False "not stated" | 0.233 | 0.147 | **0.107** |
+| Wrong answers | **0.093** | 0.120 | 0.153 |
+| v2 nulls declined | **64 / 65** | **64 / 65** | 63 / 65 |
+| Faithfulness | **0.894** | 0.872 | 0.835 |
+| Prompt tokens / cost per question | 16.4k / $0.0057 | 16.9k / $0.0059 | 17.4k / $0.0060 |
+| Domain / metrics / novel | 0.56 / 0.80 / 0.66 | 0.58 / **0.92** / 0.70 | 0.64 / 0.92 / 0.66 |
+| Evidence retrieved, "not stated" | 18 | 9 | 8 |
+
+- **The router is significant:** +10 / −1 against +20 (p = 0.012), and on the test split +8 / −1 (p = 0.039).
+  Metrics-generated questions go from 0.80 to 0.92. Of the 13 questions it stops declining, 10 become correct
+  and 3 wrong. Two of the three are days-payable answers within 0.2% of the reference (93.88 against 93.86,
+  63.99 against 63.86), which a judge with a numeric tolerance would accept.
+- **The definitions sheet is not significant:** +10 / −9 (p = 1.0). It fixes what it was written for (the
+  Netflix EBITDA, Boeing gross margin, Adobe operating margin and Adobe free cash flow conversion questions),
+  but loses about as many unrelated qualitative questions. That churn is within the run-to-run noise. The
+  wrong-answer rate rises to 0.153 (0.255 on dev), faithfulness falls to 0.835, and a nonexistent-segment null
+  is answered.
+- **Decision:** keep the router with the year rule (`outputs/f_statements_gated_x20/`, correctness 0.733, test
+  0.758) as the new reference. Don't adopt the definitions sheet as written. Its targeted fixes are real, so the
+  next attempt should apply it only when the router finds the question needs a statement, and then measure it
+  with a judge that has a numeric tolerance.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

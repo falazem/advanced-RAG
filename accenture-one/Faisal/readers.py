@@ -36,6 +36,39 @@ Rules:
 Answer: Not stated in the provided sources.
 """
 
+# Phase F: standard analyst definitions, for the formula and input errors the working showed (EBITDA with content
+# amortization added, operating margin used for gross margin, a pooled ratio for "a 3-year average of X%", an
+# early rounding). General definitions, not FinanceBench's answers; a definition in the question wins.
+DEFINITIONS = """- Unless the question defines a term itself (its definition then wins), use these standard definitions:
+  * Gross margin = (revenue - cost of revenue or cost of sales) / revenue. It is not the operating margin.
+  * Operating margin = operating income / revenue. "Unadjusted" or "GAAP" means the reported figure, not an
+    adjusted or non-GAAP one.
+  * EBITDA = operating income + depreciation and amortization. Use the line named depreciation and
+    amortization (of property, equipment and intangibles); do not add amortization of content, film or
+    programming assets, of debt costs, or of lease right-of-use assets unless the question asks for it.
+  * Capital expenditure = purchases of (or additions to) property, plant and equipment, from the cash flow
+    statement. Free cash flow = cash from operations - capital expenditure. Free cash flow conversion = free
+    cash flow / net income.
+  * Working capital = total current assets - total current liabilities. Current ratio = total current assets
+    / total current liabilities. Quick ratio = (cash and equivalents + short-term investments + receivables)
+    / total current liabilities.
+  * The average of a balance-sheet item for a year = (balance at the start + balance at the end) / 2.
+  * Inventory turnover = cost of sales / average inventory. Days inventory outstanding = 365 x average
+    inventory / cost of sales. Days sales outstanding = 365 x average receivables / revenue. Days payable
+    outstanding = 365 x average accounts payable / cost of sales. Cash conversion cycle = DIO + DSO - DPO.
+  * Return on assets = net income / average total assets. Interest coverage = operating income (EBIT) /
+    interest expense. Effective tax rate = income tax expense / income before income taxes.
+  * Compound annual growth rate = (ending value / starting value) ^ (1 / number of years) - 1.
+  * An N-year average of a ratio or percentage = the mean of the N yearly values, each computed first.
+  * "Improving" or "declining" compares the latest period with the one before it.
+- Keep full precision in the working and round only the final figure, to the precision the question asks
+  (0.448% to one decimal is 0.4%).
+"""
+
+REASON_DEFS_TEMPLATE = REASON_TEMPLATE.replace(
+    "- Only if a figure or fact the answer needs is missing", DEFINITIONS + "- Only if a figure or fact the answer needs is missing")
+assert REASON_DEFS_TEMPLATE != REASON_TEMPLATE
+
 _ANSWER_RE = re.compile(r"(?im)^\s*\**answer\**\s*:\s*")
 NOT_STATED = "not stated in the provided sources"
 

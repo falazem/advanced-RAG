@@ -12,6 +12,8 @@ runs, so his results stay untouched:
 * ``--reader reason`` swaps the baseline's INLINE_TEMPLATE for ``readers.REASON_TEMPLATE`` (the Phase B
   winner), and makes citation parsing, the abstention check and the judges read only the final ``Answer:``
   section. The per-question ``answer`` column keeps the full reply, working included;
+* ``--reader defs`` is the reasoning reader with ``readers.DEFINITIONS`` (standard analyst formulas and a rounding
+  rule) added before the abstention rule (Phase F);
 * ``--context {chunks,pages,pages_next}`` and ``--context-n N`` change what the reader sees (``context.py``,
   Phase D): the top N chunks, or the whole pages of the top N chunks. Retrieval and the scored top 10 stay
   as they are, so failure@10 and MRR are comparable across arms;
@@ -21,6 +23,9 @@ runs, so his results stay untouched:
 * ``--rewrite`` (Phase E1/E2, ``rewrite.py``) searches with the question and with one to three rewritten
   queries (one flash-lite call per question, cached; its cost is not in the per-question cost) and fuses the
   dense rankings by RRF. The reader still sees the original question;
+* ``--statements`` (``statements.py``) adds the filing's balance sheet, income statement or cash flow statement
+  pages when the question or its rewrites name or imply them, for the filing of the top-ranked chunk, unless the
+  filter had to drop the fiscal year;
 * ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``).
 
     python run_filtered.py run --strategy plain
@@ -46,12 +51,12 @@ sys.path.insert(0, str(DMITRY))
 import config  # noqa: E402  (Dmitry's config)
 
 
-def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
+def use_reasoning_reader(module, definitions: bool = False) -> None:  # noqa: ANN001 - the eval module
     """Patch the eval module's prompt, token limit, citation parser and abstention check, in place."""
-    from readers import REASON_TEMPLATE, final_answer, is_abstention  # noqa: PLC0415
+    from readers import REASON_DEFS_TEMPLATE, REASON_TEMPLATE, final_answer, is_abstention  # noqa: PLC0415
 
     original_parse, original_abstention = module.parse_inline, module.abstention
-    module.INLINE_TEMPLATE = REASON_TEMPLATE
+    module.INLINE_TEMPLATE = REASON_DEFS_TEMPLATE if definitions else REASON_TEMPLATE
     module.GEN_MAX_TOKENS = 2048
 
     def parse_final(query_id, text, evidence):  # noqa: ANN001, ANN202
@@ -65,7 +70,7 @@ def use_reasoning_reader(module) -> None:  # noqa: ANN001 - the eval module
 
 
 def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False,  # noqa: ANN001
-                hybrid_extra: int | None = None) -> None:
+                hybrid_extra: int | None = None, statements: bool = False) -> None:
     """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
     import context  # noqa: PLC0415
     from context import DEFAULT_N, build_context  # noqa: PLC0415
@@ -83,6 +88,11 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
 
     def retrieve_all(stamped, questions, parsed, level):  # noqa: ANN001, ANN202
         texts = {c.chunk_id: c.text for c in stamped.index.chunks} if reranker else {}
+        page_chunk: dict[tuple[str, int], str] = {}
+        if statements:
+            for cid, payload in sorted(stamped.payloads.items()):
+                for page in payload["pages"]:
+                    page_chunk.setdefault((cid.split("::")[0], int(page)), cid)
         queries: dict[str, list[str]] = {}
         if rewrite:
             import rewrite as rw  # noqa: PLC0415
@@ -90,6 +100,7 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
             queries = rw.rewrite_all([{"query_id": q.query_id, "question": q.question} for q in questions],
                                      config.LLM(rw.MODEL, max_tokens=300))
         out = {}
+        n_routed = [0]
         for i, q in enumerate(questions, 1):
             began = time.perf_counter()
             fetch = POOL if (reranker or rewrite) else max(config.K, n)
@@ -113,14 +124,24 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
             if rankings:
                 final = rankings[0] if len(rankings) == 1 else rrf(*rankings)[:POOL]
                 hits = [(c, 1.0 / (rank + 1)) for rank, c in enumerate(final)]
-            evidence = build_context(stamped, hits, mode, n)
+            routed: list[tuple[str, int]] = []
+            # Not when the filter had to drop the fiscal year: the filing then covers another period, and its
+            # statements invite an answer about the wrong year (a wrong-year null was answered this way).
+            if statements and hits and "fiscal_year" not in r.result.dropped:
+                import statements as st  # noqa: PLC0415
+                doc = hits[0][0].split("::")[0]
+                routed = [(doc, p) for p in st.statement_pages(doc, [q.question, *queries.get(q.query_id, [])])]
+                n_routed[0] += bool(routed)
+            evidence = build_context(stamped, hits, mode, n, routed, page_chunk)
             out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
         if reranker:
             reranker.save()
+        if statements:
+            print(f"statement router added pages for {n_routed[0]} of {len(questions)} questions", flush=True)
         return out
 
     module.retrieve_all = retrieve_all
-    print(f"context: {mode}, n = {n}, hybrid extra = {context.HYBRID_EXTRA}, rerank: {rerank or 'none'}, rewrite: {rewrite}")
+    print(f"context: {mode}, n = {n}, hybrid extra = {context.HYBRID_EXTRA}, rerank: {rerank or 'none'}, rewrite: {rewrite}, statements: {statements}")
 
 
 def main() -> int:
@@ -128,10 +149,11 @@ def main() -> int:
     ap.add_argument("command", choices=("run", "compare"))
     ap.add_argument("--out", default="filtered", help="output folder under outputs/")
     ap.add_argument("--dataset", type=Path, default=None, help="golden dataset jsonl")
-    ap.add_argument("--reader", choices=("inline", "reason"), default="inline", help="generation prompt")
+    ap.add_argument("--reader", choices=("inline", "reason", "defs"), default="inline", help="generation prompt")
     ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
     ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
     ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
+    ap.add_argument("--statements", action="store_true", help="add the filing's primary statement pages a question needs")
     ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
     args, rest = ap.parse_known_args()
@@ -147,11 +169,11 @@ def main() -> int:
     if args.command == "run":
         from eval import run_rag_eval  # noqa: PLC0415
 
-        if args.reader == "reason":
-            use_reasoning_reader(run_rag_eval)
-        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite:
+        if args.reader in ("reason", "defs"):
+            use_reasoning_reader(run_rag_eval, definitions=args.reader == "defs")
+        if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite or args.statements:
             use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite,
-                        args.hybrid_extra)
+                        args.hybrid_extra, args.statements)
         return run_rag_eval.main(rest)
     from eval import compare_to_baseline  # noqa: PLC0415
 
