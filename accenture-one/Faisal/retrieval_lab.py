@@ -7,7 +7,10 @@ reference), so every arm searches the same filings the end-to-end runs did. Arms
 * ``dense``: the filtered dense search (bge-small), top 50;
 * ``bm25``: BM25 over the same filings, top 50;
 * ``rrf``: reciprocal-rank fusion of the two (k = 60), top 50;
-* ``rerank_dense`` / ``rerank_rrf``: a cross-encoder reorders that pool of 50.
+* ``rerank_dense`` / ``rerank_rrf``: a cross-encoder reorders that pool of 50;
+* with ``--rewrite`` (``rewrite.py``, one flash-lite call per question): ``rw_multi`` fuses (RRF) the dense
+  rankings of the question and of each rewritten query, and ``rerank_rw_multi`` reranks that pool with the
+  original question.
 
 Scored on the chunk qrels (RI3's rule) and on pages: failure@10, MRR@10, recall of a gold chunk at 10, 20 and
 50 (the pool's ceiling), all gold pages in the top 10, and whether the pages of the top 5 chunks (Phase D's
@@ -35,6 +38,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "Dmitry"))
 
 import config  # noqa: E402  (Dmitry's)
+
+config.CACHE = HERE / "outputs" / "cache" / "filtered"  # the shared response cache (rewrites)
+config.LATENCIES = config.CACHE / "latencies.json"
 from filtering import resolve  # noqa: E402
 from schema import Parsed  # noqa: E402
 from stamping import open_stamped_index  # noqa: E402
@@ -116,6 +122,7 @@ def main() -> int:
     ap.add_argument("--strategy", choices=("plain", "table_aware"), default="plain")
     ap.add_argument("--reranker", default="BAAI/bge-reranker-base")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--rewrite", action="store_true", help="add the query-rewriting arms (one flash-lite call per question)")
     args = ap.parse_args()
 
     golden = [json.loads(line) for line in GOLDEN.read_text().splitlines() if line.strip()]
@@ -133,6 +140,11 @@ def main() -> int:
     if missing:
         print(f"warning: {missing} of the first 1000 corpus chunk ids are not in the index", file=sys.stderr)
     reranker = CachedReranker(args.reranker, args.strategy)
+    rewrites: dict[str, list[str]] = {}
+    if args.rewrite:
+        import rewrite  # noqa: PLC0415
+
+        rewrites = rewrite.rewrite_all(golden, config.LLM(rewrite.MODEL, max_tokens=300))
 
     rows = []
     began = time.time()
@@ -154,6 +166,12 @@ def main() -> int:
             "rerank_dense": sorted(dense, key=lambda c: (-rs[c], c)),
             "rerank_rrf": sorted(fused, key=lambda c: (-rs[c], c)),
         }
+        if args.rewrite:
+            rankings = [dense] + [[c for c, _ in stamped.retrieve(parsed, stamped.encode([t])[0], "full", k=POOL).hits] for t in rewrites[qid]]
+            multi = rrf(*rankings)[:POOL]
+            rs.update(reranker.score(qid, question, [(c, texts[c]) for c in multi]))
+            arms["rw_multi"] = multi
+            arms["rerank_rw_multi"] = sorted(multi, key=lambda c: (-rs[c], c))
         qrels = stamped.qrels.get(qid, set())
         for arm, ranking in arms.items():
             rows.append({"query_id": qid, "question_type": g["question_type"], "arm": arm, "covered": int(bool(qrels)),

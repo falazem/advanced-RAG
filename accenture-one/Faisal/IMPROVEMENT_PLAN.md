@@ -524,6 +524,30 @@ covered questions:
 - **In the pipeline:** `run_filtered.py --rerank BAAI/bge-reranker-base`.
   Scores are cached in `outputs/cache/rerank/`.
 
+### Phase E, end to end (2026-12-02)
+
+These runs combine the reranker with the Phase D contexts (plain, reasoning
+reader, v2 nulls), for $6.21.
+
+| Arm | Correct | Test split | Not stated | Wrong | v2 nulls | failure@10 | MRR | Cost / q | vs D2 |
+|---|---|---|---|---|---|---|---|---|---|
+| D2: pages + next page, dense | 0.547 (82) | 0.545 | 0.353 | 0.100 | 0.985 | 0.403 | 0.299 | $0.0035 | — |
+| Reranker + pages + next page | 0.567 (85) | 0.596 | 0.287 | 0.147 | 1.00 | 0.362 | 0.356 | $0.0035 | +18 / −15, p = 0.73 |
+| **Reranker + hybrid** | **0.600 (90)** | **0.636** | **0.260** | 0.140 | 0.985 | **0.362** | **0.356** | $0.0046 | +18 / −10, p = 0.18 |
+
+- **Reranker + hybrid is the best configuration so far,** in
+  `outputs/e_rerank_hybrid/`. Against the Phase C reference (0.380) it fixes 40
+  and breaks 7 (p < 0.00001).
+  - Its gain over D2 alone is not significant. It leads on every target metric
+    and on the test split, at $0.0011 more per question.
+  - By type: domain-relevant 0.48, metrics-generated 0.72, novel-generated
+    0.60.
+- **The reranker moves failure@10 and MRR end to end:** 0.403 to 0.362 and
+  0.299 to 0.356. all_pages@10 goes from 0.51 to 0.56.
+- **Watch: wrong answers rise from 0.10 to 0.14.** The reader now attempts 111
+  of 150, with 90 correct, so precision on attempted is 0.81. The null guard
+  holds (64 of 65; `null_wfy_06741` missed).
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.
