@@ -901,7 +901,7 @@ exactly (114 adjudicated; nulls 47/50 and 64/65).
 | 3.8-flash reader | 0.780 (117) | 0.747–0.787 | +9 / −6, p = 0.61 | **50** | 0.120 | **0.093** | **0.920** | **0.795** | $0.0152 | 4.4 s |
 | Long context, gold filing | 0.793 (119) | 0.760–0.780 | +14 / −9, p = 0.40 | 46 | **0.053** | 0.167 | not scored | not scored | $0.0389 | 1.7 s |
 
-**Adjudication:** 13 hand verdicts were added, all under the step 1 policy and each tied to its answer's hash
+**Adjudication:** 12 hand verdicts were added, all under the step 1 policy and each tied to its answer's hash
 (`outputs/adjudication.json`):
 - **3.8-flash, 7 verdicts:**
   - correct: Corning (the standard working-capital definition), Verizon (a valid capital-intensity
