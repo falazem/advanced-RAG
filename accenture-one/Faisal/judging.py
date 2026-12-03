@@ -194,12 +194,45 @@ def report(run_dir: Path, golden_path: Path | None) -> int:
     return 0
 
 
+def final_verdicts(run_dir: Path, adjudication: dict[str, dict[str, Any]]) -> pd.DataFrame:
+    """Per question: each judge's verdict, and the adjudicated one (None where the judges disagree, unsettled)."""
+    rows = pd.read_json(run_dir / "judges.jsonl", lines=True)
+    wide = rows.pivot(index="query_id", columns="judge", values="correct").astype(bool)
+    agree = wide.nunique(axis=1) == 1
+    wide["adjudicated"] = [bool(wide.loc[q].iloc[0]) if agree[q] else (adjudication[q]["correct"] if q in adjudication else None)
+                           for q in wide.index]
+    return wide
+
+
+def compare(run_a: Path, run_b: Path) -> int:
+    """Paired comparison of run B against run A, per judge and adjudicated (exact McNemar)."""
+    from scipy.stats import binomtest  # noqa: PLC0415
+
+    adjudication = json.loads(ADJUDICATION.read_text()) if ADJUDICATION.is_file() else {}
+    a, b = final_verdicts(run_a, adjudication), final_verdicts(run_b, adjudication)
+    out: dict[str, Any] = {}
+    for col in a.columns:
+        both = [q for q in a.index if a.loc[q, col] is not None and b.loc[q, col] is not None]
+        unsettled = [q for q in a.index if a.loc[q, col] is None or b.loc[q, col] is None]
+        fixed = [q for q in both if b.loc[q, col] and not a.loc[q, col]]
+        broken = [q for q in both if a.loc[q, col] and not b.loc[q, col]]
+        n = len(fixed) + len(broken)
+        out[col] = {"a": int(sum(bool(a.loc[q, col]) for q in both)), "b": int(sum(bool(b.loc[q, col]) for q in both)), "of": len(both),
+                    "fixed": fixed, "broken": broken, "p": round(binomtest(len(fixed), n, 0.5).pvalue, 4) if n else 1.0,
+                    "unsettled": unsettled}
+    print(json.dumps(out, indent=1))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=("report",))
+    ap.add_argument("command", choices=("report", "compare"))
     ap.add_argument("run_dir", type=Path)
+    ap.add_argument("run_b", type=Path, nargs="?", default=None, help="compare: the run compared against run_dir")
     ap.add_argument("--golden", type=Path, default=None)
     args = ap.parse_args()
+    if args.command == "compare":
+        return compare(args.run_dir, args.run_b)
     return report(args.run_dir, args.golden)
 
 

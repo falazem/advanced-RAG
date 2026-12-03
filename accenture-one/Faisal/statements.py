@@ -10,16 +10,21 @@ and cash flow statement sit on a few predictable pages, so they can be found onc
   line is on it (a balance sheet split across a page break);
 * ``needed`` reads the question and its rewritten queries and returns the statements they name or imply, from
   generic analyst vocabulary (a quick ratio implies the balance sheet; free cash flow, the cash flow statement);
-* ``statement_pages`` returns the pages to add for one question and one filing.
+* ``statement_pages`` returns the pages to add for one question and one filing;
+* ``verified_tags`` (router v2) reads the tags an LLM verifier confirmed at ingestion
+  (``audit_statements.py build`` -> ``outputs/statement_tags.json``): the regex picks it accepts, and for a pick
+  it rejects or a statement the regex missed, the best verified page among the top ``candidates``.
 
 The vocabulary is general financial-analysis terms, not tuned to FinanceBench answers.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable
 from functools import lru_cache
+from pathlib import Path
 
 STATEMENTS = ("balance", "income", "cashflow")
 
@@ -119,10 +124,7 @@ def tag_filing(doc_id: str) -> dict[str, tuple[int, ...]]:
     together, so among candidates the page nearest the other statements' best pages wins (this separates the
     income statement from the MD&A summary table with the same line items).
     """
-    from context import _folders  # noqa: PLC0415 - the corpus folders
-
-    folder = _folders()[doc_id] / "pages"
-    pages = {int(p.stem[1:]): p.read_text(encoding="utf-8") for p in sorted(folder.glob("p*.md"))}
+    pages = filing_pages(doc_id)
     scores = {st: {page: _score(md, st) for page, md in pages.items()} for st in STATEMENTS}
     candidates: dict[str, list[int]] = {}
     for st in STATEMENTS:
@@ -134,13 +136,56 @@ def tag_filing(doc_id: str) -> dict[str, tuple[int, ...]]:
     for st, cands in candidates.items():
         others = [best[o] for o in best if o != st]
         pick = min(cands, key=lambda p: (min((abs(p - o) for o in others), default=0), -scores[st][p], p)) if others else best[st]
-        chosen = [pick]
-        if not _has(pages[pick], OPENING[st]) and pick - 1 in pages and _has(pages[pick - 1], OPENING[st]):
-            chosen.insert(0, pick - 1)
-        if not _has(pages[pick], CLOSING[st]) and pick + 1 in pages and _has(pages[pick + 1], CLOSING[st]):
-            chosen.append(pick + 1)
-        out[st] = tuple(chosen)
+        out[st] = with_neighbours(pages, st, pick)
     return out
+
+
+def with_neighbours(pages: dict[int, str], st: str, pick: int) -> tuple[int, ...]:
+    """The picked page, plus the page before or after when it holds the statement's opening or closing line."""
+    chosen = [pick]
+    if not _rows(pages[pick]):  # parsed as text, not a table: the opening / closing checks read table rows
+        return (pick,)
+    if not _has(pages[pick], OPENING[st]) and pick - 1 in pages and _has(pages[pick - 1], OPENING[st]):
+        chosen.insert(0, pick - 1)
+    if not _has(pages[pick], CLOSING[st]) and pick + 1 in pages and _has(pages[pick + 1], CLOSING[st]):
+        chosen.append(pick + 1)
+    return tuple(chosen)
+
+
+@lru_cache(maxsize=256)
+def filing_pages(doc_id: str) -> dict[int, str]:
+    """Every page of a filing (0-based) as markdown."""
+    from context import _folders  # noqa: PLC0415 - the corpus folders
+
+    return {int(p.stem[1:]): p.read_text(encoding="utf-8") for p in sorted((_folders()[doc_id] / "pages").glob("p*.md"))}
+
+
+def text_score(markdown: str, statement: str) -> int:
+    """Line items found anywhere in the page text, tables or not (Docling sometimes parses a statement as text)."""
+    text = markdown.lower()
+    return sum(1 for pat in LINE_ITEMS[statement] if re.search(pat.lstrip("^"), text, re.MULTILINE))
+
+
+def candidates(doc_id: str, st: str, n: int = 8, floor: int = 2) -> list[int]:
+    """Pages a verifier checks for statement ``st``, best first.
+
+    The ``n`` best by table rows (``_score``, the regex tagger's measure), then the ``n`` best by line items
+    anywhere in the text (``text_score``), which finds a statement Docling did not parse as a table.
+    """
+    pages = filing_pages(doc_id)
+    by_table = [p for p in sorted(pages, key=lambda p: (-_score(pages[p], st), p))[:n] if _score(pages[p], st) >= floor]
+    by_text = [p for p in sorted(pages, key=lambda p: (-text_score(pages[p], st), p))[:n] if text_score(pages[p], st) >= 2 * floor]
+    return list(dict.fromkeys(by_table + by_text))
+
+
+VERIFIED = Path(__file__).resolve().parent / "outputs" / "statement_tags.json"
+
+
+@lru_cache(maxsize=1)
+def verified_tags() -> dict[str, dict[str, tuple[int, ...]]]:
+    """Statement pages confirmed by the LLM verifier (``audit_statements.py build``), by filing."""
+    raw = json.loads(VERIFIED.read_text())["tags"]
+    return {doc: {st: tuple(pages) for st, pages in tags.items()} for doc, tags in raw.items()}
 
 
 def needed(texts: Iterable[str]) -> set[str]:
@@ -149,8 +194,12 @@ def needed(texts: Iterable[str]) -> set[str]:
     return {st for st, pats in NEEDS.items() if any(re.search(p, blob) for p in pats)}
 
 
-def statement_pages(doc_id: str, texts: Iterable[str]) -> list[int]:
-    """Pages to add for one question in one filing, balance sheet first, without duplicates."""
-    tags = tag_filing(doc_id)
-    want = needed(texts)
+def statement_pages(doc_id: str, texts: Iterable[str], *, verified: bool = False, want: set[str] | None = None) -> list[int]:
+    """Pages to add for one question in one filing, balance sheet first, without duplicates.
+
+    ``verified`` reads the LLM-verified tags instead of tagging with the regex; ``want`` overrides the
+    vocabulary's choice of statements (the LLM need detector, or a union).
+    """
+    tags = verified_tags().get(doc_id, {}) if verified else tag_filing(doc_id)
+    want = needed(texts) if want is None else want
     return list(dict.fromkeys(p for st in STATEMENTS if st in want for p in tags.get(st, ())))

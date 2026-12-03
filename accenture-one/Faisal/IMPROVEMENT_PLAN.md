@@ -764,6 +764,48 @@ whether it is complete, and its period columns ($0.38, `outputs/statement_audit.
 - **Next (router v2):** the LLM verdicts as an ingestion-time verifier (drop or replace wrong tags), and
   `statements_needed` in the query parser, routed as the union with the regex vocabulary.
 
+### Router v2: verified tags and LLM need detection (2026-12-03)
+
+- **Ingestion-time verifier** (`audit_statements.py build` -> `outputs/statement_tags.json`, about $0.05): keeps
+  every regex pick the LLM accepts; re-searches rejects and misses among the top candidates by table rows and,
+  new, by line items anywhere in the text. 9 of 252 statement slots change: Amcor's balance sheet (guarantor
+  sheet p106 -> p51), JPMorgan 2022 10-K balance / income / cash flow (parent-only and segment pages -> 162 / 160
+  / 164), and wrong cash flow tags dropped on three JPMorgan 10-Qs and an Amcor earnings release. **JPMorgan's
+  10-K cash flow statement was parsed by Docling as text, not a table**, so the table-row scorer gave it 0; the
+  text-level candidates find it. The JPMorgan 10-Q cash flow statements are still not found (no question needs
+  them).
+- **LLM need detection** (`needs.py`, gemini-3.5-flash-lite, one call per question, $0.02 for 200,
+  `outputs/needs_llm.json`). Offline, against the 80 questions whose gold page is a verified statement page:
+
+  | Detector | Answerables routed | Statement-gold caught | Nulls routed (of 50) |
+  |---|---|---|---|
+  | Regex | 116 | 79 | 43 |
+  | LLM | 93 | 77 | 13 |
+  | Union | 117 | 79 | 43 |
+
+  The union is the regex in practice, so it was not run.
+- **End to end, 200-question set, both judges** (paired against the reference `g_judged_v1`):
+
+  | Run | Gemini | Claude | Adjudicated | Nulls | False "not stated" | Faithfulness | ALCE precision |
+  |---|---|---|---|---|---|---|---|
+  | Reference (regex tags, regex needs) | 113 | 107 | 110 | 47 / 50 | 0.147 | 0.872 | 0.769 |
+  | A: verified tags, regex needs (`h_verified_regex`) | 113 | 107 | 110 | 47 / 50 | 0.140 | 0.865 | 0.767 |
+  | B: verified tags, LLM needs (`h_verified_llm`) | 113 | 106 | 109–110 | 47 / 50 | 0.153 | 0.866 | 0.756 |
+
+- **A changes 2 answers, neither verdict:** Amcor's quick ratio now gets the right balance sheet and is attempted
+  but uses cash + receivables (0.53 -> 0.57 vs 0.67 -> 0.69: a formula error, the target of the scoped
+  definitions sheet); JPMorgan's gross margin question still abstains (the reference says gross margin is not
+  relevant for a bank: a judgement no statement page supplies).
+- **B swaps 1 for 1 (Gemini; p = 1.0):** it fixes the Best Buy "top line" regression and loses 3M's "which
+  segment dragged down growth": both are segment questions that need no primary statement, where an added page
+  changed the reader's reading. That is sensitivity, not signal. Claude also splits on 3M's operating-margin
+  drivers (`01226`, unsettled).
+- **Decision:** router v2 is accuracy-neutral on FinanceBench. Adopt the verified tags (A) as the reference: same
+  score, and correct tags on the bank and guarantor filings the benchmark barely covers. LLM need detection (B)
+  routes 92 instead of 141 questions and 13 instead of 43 nulls at equal accuracy; it is the production design
+  (a field in the parser call), but not the benchmark default, since it is not better here and ALCE precision
+  drops 1.3 points.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

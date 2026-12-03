@@ -1,0 +1,1152 @@
+{
+  "model": "gemini-3.8-flash",
+  "method": "regex pick verified by the LLM; rejects and misses re-searched among statements.candidates",
+  "tags": {
+    "3M_2018_10K": {
+      "balance": [
+        57
+      ],
+      "income": [
+        55
+      ],
+      "cashflow": [
+        59
+      ]
+    },
+    "3M_2022_10K": {
+      "balance": [
+        49
+      ],
+      "income": [
+        47
+      ],
+      "cashflow": [
+        51
+      ]
+    },
+    "3M_2023Q2_10Q": {
+      "balance": [
+        4
+      ],
+      "income": [
+        2
+      ],
+      "cashflow": [
+        5
+      ]
+    },
+    "ACTIVISIONBLIZZARD_2019_10K": {
+      "balance": [
+        68
+      ],
+      "income": [
+        69
+      ],
+      "cashflow": [
+        72
+      ]
+    },
+    "ADOBE_2015_10K": {
+      "balance": [
+        58
+      ],
+      "income": [
+        59
+      ],
+      "cashflow": [
+        62
+      ]
+    },
+    "ADOBE_2016_10K": {
+      "balance": [
+        60
+      ],
+      "income": [
+        61
+      ],
+      "cashflow": [
+        64
+      ]
+    },
+    "ADOBE_2017_10K": {
+      "balance": [
+        56
+      ],
+      "income": [
+        57
+      ],
+      "cashflow": [
+        60
+      ]
+    },
+    "ADOBE_2022_10K": {
+      "balance": [
+        52
+      ],
+      "income": [
+        53
+      ],
+      "cashflow": [
+        56
+      ]
+    },
+    "AES_2022_10K": {
+      "balance": [
+        129
+      ],
+      "income": [
+        131
+      ],
+      "cashflow": [
+        134
+      ]
+    },
+    "AMAZON_2017_10K": {
+      "balance": [
+        39
+      ],
+      "income": [
+        37
+      ],
+      "cashflow": [
+        36
+      ]
+    },
+    "AMAZON_2019_10K": {
+      "balance": [
+        39
+      ],
+      "income": [
+        37
+      ],
+      "cashflow": [
+        36
+      ]
+    },
+    "AMCOR_2020_10K": {
+      "balance": [
+        49
+      ],
+      "income": [
+        47
+      ],
+      "cashflow": [
+        50
+      ]
+    },
+    "AMCOR_2022_8K_dated-2022-07-01": {},
+    "AMCOR_2023Q2_10Q": {
+      "balance": [
+        6
+      ],
+      "income": [
+        4
+      ],
+      "cashflow": [
+        7
+      ]
+    },
+    "AMCOR_2023Q4_EARNINGS": {
+      "income": [
+        7
+      ]
+    },
+    "AMCOR_2023_10K": {
+      "income": [
+        49
+      ],
+      "cashflow": [
+        52
+      ],
+      "balance": [
+        51
+      ]
+    },
+    "AMD_2015_10K": {
+      "balance": [
+        57
+      ],
+      "income": [
+        55
+      ],
+      "cashflow": [
+        59
+      ]
+    },
+    "AMD_2022_10K": {
+      "balance": [
+        55
+      ],
+      "income": [
+        53
+      ],
+      "cashflow": [
+        57
+      ]
+    },
+    "AMERICANEXPRESS_2022_10K": {
+      "balance": [
+        97
+      ],
+      "income": [
+        95
+      ],
+      "cashflow": [
+        98
+      ]
+    },
+    "AMERICANWATERWORKS_2020_10K": {
+      "balance": [
+        81,
+        82
+      ],
+      "income": [
+        83
+      ],
+      "cashflow": [
+        85
+      ]
+    },
+    "AMERICANWATERWORKS_2021_10K": {
+      "balance": [
+        83,
+        84
+      ],
+      "income": [
+        85
+      ],
+      "cashflow": [
+        87
+      ]
+    },
+    "AMERICANWATERWORKS_2022_10K": {
+      "balance": [
+        80,
+        81
+      ],
+      "income": [
+        82
+      ],
+      "cashflow": [
+        84
+      ]
+    },
+    "BESTBUY_2017_10K": {
+      "balance": [
+        54
+      ],
+      "income": [
+        55
+      ],
+      "cashflow": [
+        57
+      ]
+    },
+    "BESTBUY_2019_10K": {
+      "balance": [
+        51
+      ],
+      "income": [
+        52
+      ],
+      "cashflow": [
+        54
+      ]
+    },
+    "BESTBUY_2023_10K": {
+      "balance": [
+        38
+      ],
+      "income": [
+        39
+      ],
+      "cashflow": [
+        41
+      ]
+    },
+    "BESTBUY_2024Q2_10Q": {
+      "balance": [
+        2
+      ],
+      "income": [
+        3
+      ],
+      "cashflow": [
+        5
+      ]
+    },
+    "BLOCK_2016_10K": {
+      "balance": [
+        67
+      ],
+      "income": [
+        68
+      ],
+      "cashflow": [
+        72
+      ]
+    },
+    "BLOCK_2020_10K": {
+      "balance": [
+        84
+      ],
+      "income": [
+        85
+      ],
+      "cashflow": [
+        89
+      ]
+    },
+    "BOEING_2018_10K": {
+      "balance": [
+        51
+      ],
+      "income": [
+        49
+      ],
+      "cashflow": [
+        52
+      ]
+    },
+    "BOEING_2022_10K": {
+      "balance": [
+        56
+      ],
+      "income": [
+        54
+      ],
+      "cashflow": [
+        58
+      ]
+    },
+    "COCACOLA_2017_10K": {
+      "balance": [
+        75
+      ],
+      "income": [
+        73
+      ],
+      "cashflow": [
+        76
+      ]
+    },
+    "COCACOLA_2021_10K": {
+      "balance": [
+        63
+      ],
+      "income": [
+        61
+      ],
+      "cashflow": [
+        64
+      ]
+    },
+    "COCACOLA_2022_10K": {
+      "balance": [
+        64
+      ],
+      "income": [
+        62
+      ],
+      "cashflow": [
+        65
+      ]
+    },
+    "CORNING_2020_10K": {
+      "balance": [
+        71
+      ],
+      "income": [
+        69
+      ],
+      "cashflow": [
+        72
+      ]
+    },
+    "CORNING_2021_10K": {
+      "balance": [
+        66
+      ],
+      "income": [
+        64
+      ],
+      "cashflow": [
+        67
+      ]
+    },
+    "CORNING_2022_10K": {
+      "balance": [
+        59
+      ],
+      "income": [
+        57
+      ],
+      "cashflow": [
+        60
+      ]
+    },
+    "COSTCO_2021_10K": {
+      "balance": [
+        37
+      ],
+      "income": [
+        35
+      ],
+      "cashflow": [
+        39
+      ]
+    },
+    "CVSHEALTH_2018_10K": {
+      "balance": [
+        303
+      ],
+      "income": [
+        301
+      ],
+      "cashflow": [
+        304
+      ]
+    },
+    "CVSHEALTH_2022_10K": {
+      "balance": [
+        109
+      ],
+      "income": [
+        107
+      ],
+      "cashflow": [
+        110
+      ]
+    },
+    "FOOTLOCKER_2022_8K_dated-2022-05-20": {},
+    "FOOTLOCKER_2022_8K_dated_2022-08-19": {},
+    "GENERALMILLS_2019_10K": {
+      "balance": [
+        54
+      ],
+      "income": [
+        52
+      ],
+      "cashflow": [
+        56
+      ]
+    },
+    "GENERALMILLS_2020_10K": {
+      "balance": [
+        49
+      ],
+      "income": [
+        47
+      ],
+      "cashflow": [
+        51
+      ]
+    },
+    "GENERALMILLS_2022_10K": {
+      "balance": [
+        46
+      ],
+      "income": [
+        44
+      ],
+      "cashflow": [
+        48
+      ]
+    },
+    "JOHNSON_JOHNSON_2022Q4_EARNINGS": {
+      "income": [
+        9
+      ]
+    },
+    "JOHNSON_JOHNSON_2022_10K": {
+      "balance": [
+        45
+      ],
+      "income": [
+        46
+      ],
+      "cashflow": [
+        49
+      ]
+    },
+    "JOHNSON_JOHNSON_2023Q2_EARNINGS": {
+      "income": [
+        9
+      ]
+    },
+    "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30": {
+      "income": [
+        11
+      ]
+    },
+    "JPMORGAN_2021Q1_10Q": {
+      "balance": [
+        80
+      ],
+      "income": [
+        78
+      ]
+    },
+    "JPMORGAN_2022Q2_10Q": {
+      "balance": [
+        89
+      ],
+      "income": [
+        87
+      ]
+    },
+    "JPMORGAN_2022_10K": {
+      "balance": [
+        162
+      ],
+      "income": [
+        160
+      ],
+      "cashflow": [
+        164
+      ]
+    },
+    "JPMORGAN_2023Q2_10Q": {
+      "balance": [
+        97
+      ],
+      "income": [
+        95
+      ]
+    },
+    "KRAFTHEINZ_2019_10K": {
+      "balance": [
+        51
+      ],
+      "income": [
+        49
+      ],
+      "cashflow": [
+        53
+      ]
+    },
+    "LOCKHEEDMARTIN_2020_10K": {
+      "balance": [
+        68
+      ],
+      "income": [
+        66
+      ],
+      "cashflow": [
+        69
+      ]
+    },
+    "LOCKHEEDMARTIN_2021_10K": {
+      "balance": [
+        67
+      ],
+      "income": [
+        65
+      ],
+      "cashflow": [
+        68
+      ]
+    },
+    "LOCKHEEDMARTIN_2022_10K": {
+      "balance": [
+        64
+      ],
+      "income": [
+        62
+      ],
+      "cashflow": [
+        65
+      ]
+    },
+    "MGMRESORTS_2018_10K": {
+      "balance": [
+        56
+      ],
+      "income": [
+        57
+      ],
+      "cashflow": [
+        59
+      ]
+    },
+    "MGMRESORTS_2020_10K": {
+      "balance": [
+        63
+      ],
+      "income": [
+        64
+      ],
+      "cashflow": [
+        66
+      ]
+    },
+    "MGMRESORTS_2022Q4_EARNINGS": {
+      "balance": [
+        11
+      ],
+      "income": [
+        10
+      ]
+    },
+    "MGMRESORTS_2022_10K": {
+      "balance": [
+        58
+      ],
+      "income": [
+        59
+      ],
+      "cashflow": [
+        61
+      ]
+    },
+    "MGMRESORTS_2023Q2_10Q": {
+      "balance": [
+        2
+      ],
+      "income": [
+        3
+      ],
+      "cashflow": [
+        5
+      ]
+    },
+    "MICROSOFT_2016_10K": {
+      "balance": [
+        53
+      ],
+      "income": [
+        51
+      ],
+      "cashflow": [
+        54
+      ]
+    },
+    "MICROSOFT_2023_10K": {
+      "balance": [
+        59
+      ],
+      "income": [
+        57
+      ],
+      "cashflow": [
+        60
+      ]
+    },
+    "NETFLIX_2015_10K": {
+      "balance": [
+        42
+      ],
+      "income": [
+        39
+      ],
+      "cashflow": [
+        41
+      ]
+    },
+    "NETFLIX_2017_10K": {
+      "balance": [
+        44
+      ],
+      "income": [
+        41
+      ],
+      "cashflow": [
+        43
+      ]
+    },
+    "NIKE_2018_10K": {
+      "balance": [
+        47
+      ],
+      "income": [
+        45
+      ],
+      "cashflow": [
+        48
+      ]
+    },
+    "NIKE_2019_10K": {
+      "balance": [
+        53
+      ],
+      "income": [
+        51
+      ],
+      "cashflow": [
+        54
+      ]
+    },
+    "NIKE_2021_10K": {
+      "balance": [
+        60
+      ],
+      "income": [
+        58
+      ],
+      "cashflow": [
+        61
+      ]
+    },
+    "NIKE_2023_10K": {
+      "balance": [
+        60
+      ],
+      "income": [
+        58
+      ],
+      "cashflow": [
+        61
+      ]
+    },
+    "PAYPAL_2022_10K": {
+      "balance": [
+        60
+      ],
+      "income": [
+        61
+      ],
+      "cashflow": [
+        64
+      ]
+    },
+    "PEPSICO_2021_10K": {
+      "balance": [
+        64
+      ],
+      "income": [
+        60
+      ],
+      "cashflow": [
+        62,
+        63
+      ]
+    },
+    "PEPSICO_2022_10K": {
+      "balance": [
+        65
+      ],
+      "income": [
+        61
+      ],
+      "cashflow": [
+        63,
+        64
+      ]
+    },
+    "PEPSICO_2023Q1_EARNINGS": {
+      "balance": [
+        6,
+        7
+      ],
+      "income": [
+        3
+      ],
+      "cashflow": [
+        5,
+        6
+      ]
+    },
+    "PEPSICO_2023_8K_dated-2023-05-05": {},
+    "PEPSICO_2023_8K_dated-2023-05-30": {},
+    "PFIZER_2021_10K": {
+      "balance": [
+        58
+      ],
+      "income": [
+        56
+      ],
+      "cashflow": [
+        60
+      ]
+    },
+    "Pfizer_2023Q2_10Q": {
+      "balance": [
+        9
+      ],
+      "income": [
+        7
+      ],
+      "cashflow": [
+        11
+      ]
+    },
+    "ULTABEAUTY_2023Q4_EARNINGS": {
+      "balance": [
+        6
+      ],
+      "income": [
+        5
+      ],
+      "cashflow": [
+        7
+      ]
+    },
+    "ULTABEAUTY_2023_10K": {
+      "balance": [
+        53
+      ],
+      "income": [
+        54
+      ],
+      "cashflow": [
+        56
+      ]
+    },
+    "VERIZON_2021_10K": {
+      "balance": [
+        52
+      ],
+      "income": [
+        50
+      ],
+      "cashflow": [
+        53
+      ]
+    },
+    "VERIZON_2022_10K": {
+      "balance": [
+        55
+      ],
+      "income": [
+        53
+      ],
+      "cashflow": [
+        56
+      ]
+    },
+    "WALMART_2018_10K": {
+      "balance": [
+        58
+      ],
+      "income": [
+        56
+      ],
+      "cashflow": [
+        61
+      ]
+    },
+    "WALMART_2019_10K": {
+      "balance": [
+        49
+      ],
+      "income": [
+        47
+      ],
+      "cashflow": [
+        51
+      ]
+    },
+    "WALMART_2020_10K": {
+      "balance": [
+        52
+      ],
+      "income": [
+        50
+      ],
+      "cashflow": [
+        55
+      ]
+    }
+  },
+  "changes": [
+    {
+      "doc": "AMCOR_2022_8K_dated-2022-07-01",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "AMCOR_2022_8K_dated-2022-07-01",
+      "statement": "income",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "AMCOR_2022_8K_dated-2022-07-01",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "AMCOR_2023Q4_EARNINGS",
+      "statement": "balance",
+      "regex": [
+        8
+      ],
+      "verified": [],
+      "checked": [
+        8,
+        13
+      ]
+    },
+    {
+      "doc": "AMCOR_2023Q4_EARNINGS",
+      "statement": "cashflow",
+      "regex": [
+        8
+      ],
+      "verified": [],
+      "checked": [
+        8,
+        11
+      ]
+    },
+    {
+      "doc": "AMCOR_2023_10K",
+      "statement": "balance",
+      "regex": [
+        106
+      ],
+      "verified": [
+        51
+      ],
+      "checked": [
+        106,
+        51,
+        37,
+        65,
+        52,
+        73,
+        35,
+        74
+      ]
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated-2022-05-20",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated-2022-05-20",
+      "statement": "income",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated-2022-05-20",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated_2022-08-19",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated_2022-08-19",
+      "statement": "income",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "FOOTLOCKER_2022_8K_dated_2022-08-19",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2022Q4_EARNINGS",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2022Q4_EARNINGS",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2023Q2_EARNINGS",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2023Q2_EARNINGS",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "JPMORGAN_2021Q1_10Q",
+      "statement": "cashflow",
+      "regex": [
+        81
+      ],
+      "verified": [],
+      "checked": [
+        81,
+        13,
+        37
+      ]
+    },
+    {
+      "doc": "JPMORGAN_2022Q2_10Q",
+      "statement": "cashflow",
+      "regex": [
+        90
+      ],
+      "verified": [],
+      "checked": [
+        90,
+        16,
+        45
+      ]
+    },
+    {
+      "doc": "JPMORGAN_2022_10K",
+      "statement": "balance",
+      "regex": [
+        292
+      ],
+      "verified": [
+        162
+      ],
+      "checked": [
+        162,
+        293,
+        292,
+        57,
+        45,
+        56,
+        75,
+        173,
+        174,
+        252
+      ]
+    },
+    {
+      "doc": "JPMORGAN_2022_10K",
+      "statement": "income",
+      "regex": [
+        291
+      ],
+      "verified": [
+        160
+      ],
+      "checked": [
+        160,
+        291,
+        45,
+        292,
+        48,
+        59,
+        64,
+        68,
+        302,
+        55,
+        60
+      ]
+    },
+    {
+      "doc": "JPMORGAN_2022_10K",
+      "statement": "cashflow",
+      "regex": [
+        292
+      ],
+      "verified": [
+        164
+      ],
+      "checked": [
+        292,
+        93,
+        163,
+        164,
+        58
+      ]
+    },
+    {
+      "doc": "JPMORGAN_2023Q2_10Q",
+      "statement": "cashflow",
+      "regex": [
+        98
+      ],
+      "verified": [],
+      "checked": [
+        98,
+        18,
+        49
+      ]
+    },
+    {
+      "doc": "MGMRESORTS_2022Q4_EARNINGS",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-05",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-05",
+      "statement": "income",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-05",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-30",
+      "statement": "balance",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-30",
+      "statement": "income",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    },
+    {
+      "doc": "PEPSICO_2023_8K_dated-2023-05-30",
+      "statement": "cashflow",
+      "regex": [],
+      "verified": [],
+      "checked": []
+    }
+  ]
+}

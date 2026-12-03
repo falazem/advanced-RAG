@@ -1,0 +1,451 @@
+{
+ "financebench_id_00005": [
+  "balance"
+ ],
+ "financebench_id_00070": [
+  "balance"
+ ],
+ "financebench_id_00080": [
+  "balance"
+ ],
+ "financebench_id_00206": [
+  "income"
+ ],
+ "financebench_id_00215": [
+  "balance",
+  "cashflow"
+ ],
+ "financebench_id_00216": [
+  "balance"
+ ],
+ "financebench_id_00222": [
+  "balance"
+ ],
+ "financebench_id_00283": [],
+ "financebench_id_00288": [
+  "balance"
+ ],
+ "financebench_id_00299": [],
+ "financebench_id_00302": [
+  "balance"
+ ],
+ "financebench_id_00382": [],
+ "financebench_id_00394": [],
+ "financebench_id_00407": [],
+ "financebench_id_00438": [
+  "income"
+ ],
+ "financebench_id_00460": [],
+ "financebench_id_00464": [],
+ "financebench_id_00476": [],
+ "financebench_id_00494": [],
+ "financebench_id_00499": [
+  "balance",
+  "cashflow"
+ ],
+ "financebench_id_00517": [],
+ "financebench_id_00521": [],
+ "financebench_id_00540": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_00552": [
+  "balance"
+ ],
+ "financebench_id_00563": [],
+ "financebench_id_00566": [
+  "balance"
+ ],
+ "financebench_id_00585": [
+  "income"
+ ],
+ "financebench_id_00591": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_00601": [],
+ "financebench_id_00603": [],
+ "financebench_id_00605": [
+  "cashflow"
+ ],
+ "financebench_id_00606": [
+  "income"
+ ],
+ "financebench_id_00651": [],
+ "financebench_id_00669": [],
+ "financebench_id_00678": [
+  "income"
+ ],
+ "financebench_id_00684": [
+  "income"
+ ],
+ "financebench_id_00685": [
+  "income"
+ ],
+ "financebench_id_00702": [],
+ "financebench_id_00705": [],
+ "financebench_id_00711": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_00720": [],
+ "financebench_id_00723": [
+  "income"
+ ],
+ "financebench_id_00724": [],
+ "financebench_id_00735": [],
+ "financebench_id_00746": [],
+ "financebench_id_00757": [],
+ "financebench_id_00790": [
+  "balance",
+  "cashflow"
+ ],
+ "financebench_id_00799": [
+  "balance"
+ ],
+ "financebench_id_00807": [
+  "balance"
+ ],
+ "financebench_id_00822": [],
+ "financebench_id_00839": [],
+ "financebench_id_00859": [],
+ "financebench_id_00882": [],
+ "financebench_id_00917": [],
+ "financebench_id_00941": [],
+ "financebench_id_00956": [
+  "income"
+ ],
+ "financebench_id_00995": [],
+ "financebench_id_01009": [],
+ "financebench_id_01028": [],
+ "financebench_id_01077": [],
+ "financebench_id_01079": [],
+ "financebench_id_01091": [],
+ "financebench_id_01107": [],
+ "financebench_id_01148": [],
+ "financebench_id_01163": [
+  "cashflow"
+ ],
+ "financebench_id_01198": [],
+ "financebench_id_01226": [],
+ "financebench_id_01244": [
+  "cashflow"
+ ],
+ "financebench_id_01254": [
+  "cashflow"
+ ],
+ "financebench_id_01275": [
+  "cashflow"
+ ],
+ "financebench_id_01279": [
+  "cashflow"
+ ],
+ "financebench_id_01290": [],
+ "financebench_id_01319": [
+  "income"
+ ],
+ "financebench_id_01328": [
+  "income"
+ ],
+ "financebench_id_01346": [
+  "income"
+ ],
+ "financebench_id_01351": [
+  "income"
+ ],
+ "financebench_id_01474": [],
+ "financebench_id_01476": [],
+ "financebench_id_01482": [],
+ "financebench_id_01484": [],
+ "financebench_id_01487": [
+  "income"
+ ],
+ "financebench_id_01488": [],
+ "financebench_id_01490": [
+  "income"
+ ],
+ "financebench_id_01491": [
+  "cashflow"
+ ],
+ "financebench_id_01858": [
+  "cashflow"
+ ],
+ "financebench_id_01865": [],
+ "financebench_id_01902": [],
+ "financebench_id_01911": [
+  "income"
+ ],
+ "financebench_id_01912": [],
+ "financebench_id_01928": [],
+ "financebench_id_01930": [],
+ "financebench_id_01935": [],
+ "financebench_id_01936": [],
+ "financebench_id_01964": [
+  "balance"
+ ],
+ "financebench_id_01981": [],
+ "financebench_id_02024": [],
+ "financebench_id_02049": [],
+ "financebench_id_02119": [
+  "balance"
+ ],
+ "financebench_id_02416": [],
+ "financebench_id_02419": [],
+ "financebench_id_02608": [
+  "income"
+ ],
+ "financebench_id_02981": [
+  "income"
+ ],
+ "financebench_id_02987": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_03029": [
+  "cashflow"
+ ],
+ "financebench_id_03031": [
+  "balance"
+ ],
+ "financebench_id_03069": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_03282": [
+  "balance"
+ ],
+ "financebench_id_03471": [
+  "balance"
+ ],
+ "financebench_id_03473": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_03531": [
+  "balance"
+ ],
+ "financebench_id_03620": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_03718": [
+  "income"
+ ],
+ "financebench_id_03838": [
+  "income"
+ ],
+ "financebench_id_03849": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_03856": [
+  "balance",
+  "cashflow"
+ ],
+ "financebench_id_03882": [
+  "balance"
+ ],
+ "financebench_id_04080": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_04103": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_04171": [
+  "balance"
+ ],
+ "financebench_id_04209": [
+  "balance"
+ ],
+ "financebench_id_04254": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_04302": [
+  "income"
+ ],
+ "financebench_id_04412": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_04417": [
+  "balance"
+ ],
+ "financebench_id_04458": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_04481": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_04660": [
+  "balance"
+ ],
+ "financebench_id_04672": [
+  "balance"
+ ],
+ "financebench_id_04700": [
+  "income"
+ ],
+ "financebench_id_04735": [
+  "balance",
+  "cashflow"
+ ],
+ "financebench_id_04784": [
+  "income"
+ ],
+ "financebench_id_04854": [
+  "cashflow"
+ ],
+ "financebench_id_04980": [
+  "cashflow"
+ ],
+ "financebench_id_05718": [
+  "cashflow"
+ ],
+ "financebench_id_05915": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_06247": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_06272": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_06655": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_06741": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_07507": [
+  "income"
+ ],
+ "financebench_id_07661": [
+  "cashflow"
+ ],
+ "financebench_id_07966": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_08135": [
+  "income"
+ ],
+ "financebench_id_08286": [
+  "income"
+ ],
+ "financebench_id_09724": [
+  "income"
+ ],
+ "financebench_id_10130": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_10136": [
+  "cashflow",
+  "income"
+ ],
+ "financebench_id_10285": [
+  "balance"
+ ],
+ "financebench_id_10420": [
+  "balance",
+  "income"
+ ],
+ "financebench_id_10499": [
+  "balance",
+  "income"
+ ],
+ "null_nxs_00216": [],
+ "null_nxs_00438": [],
+ "null_nxs_00540": [],
+ "null_nxs_00563": [],
+ "null_nxs_00601": [],
+ "null_nxs_00684": [],
+ "null_nxs_00720": [],
+ "null_nxs_01482": [],
+ "null_nxs_02987": [],
+ "null_nxs_03282": [],
+ "null_nxs_03838": [],
+ "null_nxs_04302": [],
+ "null_nxs_05915": [],
+ "null_nxs_06655": [],
+ "null_nxs_06741": [],
+ "null_nxs_10130": [],
+ "null_uli_00216": [],
+ "null_uli_00438": [],
+ "null_uli_00540": [],
+ "null_uli_00563": [],
+ "null_uli_00601": [],
+ "null_uli_00684": [],
+ "null_uli_00720": [],
+ "null_uli_01077": [],
+ "null_uli_01482": [],
+ "null_uli_02416": [],
+ "null_uli_03282": [],
+ "null_uli_03838": [
+  "balance",
+  "income"
+ ],
+ "null_uli_04302": [],
+ "null_uli_04412": [],
+ "null_uli_06655": [],
+ "null_uli_10130": [],
+ "null_uli_10499": [],
+ "null_wfy_00070": [
+  "balance"
+ ],
+ "null_wfy_00080": [
+  "balance"
+ ],
+ "null_wfy_00552": [
+  "balance"
+ ],
+ "null_wfy_00669": [],
+ "null_wfy_00839": [],
+ "null_wfy_01290": [],
+ "null_wfy_01858": [],
+ "null_wfy_02049": [],
+ "null_wfy_02987": [
+  "balance",
+  "income"
+ ],
+ "null_wfy_03473": [
+  "balance",
+  "income"
+ ],
+ "null_wfy_04171": [
+  "balance"
+ ],
+ "null_wfy_04209": [
+  "balance"
+ ],
+ "null_wfy_04412": [
+  "balance",
+  "income"
+ ],
+ "null_wfy_05915": [
+  "balance",
+  "income"
+ ],
+ "null_wfy_06741": [
+  "cashflow",
+  "income"
+ ],
+ "null_wfy_10136": [
+  "cashflow",
+  "income"
+ ],
+ "null_wfy_10499": [
+  "balance",
+  "income"
+ ]
+}

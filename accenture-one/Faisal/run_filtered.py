@@ -26,6 +26,8 @@ runs, so his results stay untouched:
 * ``--statements`` (``statements.py``) adds the filing's balance sheet, income statement or cash flow statement
   pages when the question or its rewrites name or imply them, for the filing of the top-ranked chunk, unless the
   filter had to drop the fiscal year;
+* ``--statements verified`` reads the LLM-verified tags (``audit_statements.py build``), and ``--needs llm`` or
+  ``--needs union`` picks the statements with the LLM need detector (``needs.py``) or with it and the vocabulary;
 * ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``);
 * ``--judge-template fb`` judges correctness with ``judging.FB_JUDGE_PROMPT`` (numeric tolerance, units and formats)
   instead of the harness prompt, and ``--second-judge MODEL`` also judges correctness with a second model, e.g.
@@ -75,7 +77,7 @@ def use_reasoning_reader(module, definitions: bool = False) -> None:  # noqa: AN
 
 
 def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False,  # noqa: ANN001
-                hybrid_extra: int | None = None, statements: bool = False) -> None:
+                hybrid_extra: int | None = None, statements: str | None = None, needs: str = "regex") -> None:
     """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
     import context  # noqa: PLC0415
     from context import DEFAULT_N, build_context  # noqa: PLC0415
@@ -104,6 +106,12 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
 
             queries = rw.rewrite_all([{"query_id": q.query_id, "question": q.question} for q in questions],
                                      config.LLM(rw.MODEL, max_tokens=300))
+        llm_needs: dict[str, set[str]] = {}
+        if statements and needs != "regex":
+            import needs as nd  # noqa: PLC0415
+
+            llm_needs = nd.needs_all([{"query_id": q.query_id, "question": q.question} for q in questions],
+                                     config.LLM(nd.MODEL, max_tokens=200))
         out = {}
         n_routed = [0]
         for i, q in enumerate(questions, 1):
@@ -135,7 +143,10 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
             if statements and hits and "fiscal_year" not in r.result.dropped:
                 import statements as st  # noqa: PLC0415
                 doc = hits[0][0].split("::")[0]
-                routed = [(doc, p) for p in st.statement_pages(doc, [q.question, *queries.get(q.query_id, [])])]
+                asked = [q.question, *queries.get(q.query_id, [])]  # not ``texts``: that is the reranker's chunk text
+                want = {"regex": None, "llm": llm_needs.get(q.query_id, set()),
+                        "union": st.needed(asked) | llm_needs.get(q.query_id, set())}[needs]
+                routed = [(doc, p) for p in st.statement_pages(doc, asked, verified=statements == "verified", want=want)]
                 n_routed[0] += bool(routed)
             evidence = build_context(stamped, hits, mode, n, routed, page_chunk)
             out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
@@ -146,7 +157,7 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
         return out
 
     module.retrieve_all = retrieve_all
-    print(f"context: {mode}, n = {n}, hybrid extra = {context.HYBRID_EXTRA}, rerank: {rerank or 'none'}, rewrite: {rewrite}, statements: {statements}")
+    print(f"context: {mode}, n = {n}, hybrid extra = {context.HYBRID_EXTRA}, rerank: {rerank or 'none'}, rewrite: {rewrite}, statements: {statements}, needs: {needs}")
 
 
 def main() -> int:
@@ -158,7 +169,10 @@ def main() -> int:
     ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
     ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
     ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
-    ap.add_argument("--statements", action="store_true", help="add the filing's primary statement pages a question needs")
+    ap.add_argument("--statements", nargs="?", const="regex", choices=("regex", "verified"), default=None,
+                    help="add the filing's primary statement pages a question needs; tags from the regex or LLM-verified")
+    ap.add_argument("--needs", choices=("regex", "llm", "union"), default="regex",
+                    help="which statements a question needs: the vocabulary, the LLM (needs.py), or both")
     ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
     ap.add_argument("--judge-template", choices=("harness", "fb"), default="harness", help="correctness judge prompt")
@@ -180,7 +194,7 @@ def main() -> int:
             use_reasoning_reader(run_rag_eval, definitions=args.reader == "defs")
         if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite or args.statements:
             use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite,
-                        args.hybrid_extra, args.statements)
+                        args.hybrid_extra, args.statements, args.needs)
         judges = None
         if args.judge_template != "harness" or args.second_judge:
             import judging  # noqa: PLC0415
