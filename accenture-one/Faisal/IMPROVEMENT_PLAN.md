@@ -806,6 +806,36 @@ whether it is complete, and its period columns ($0.38, `outputs/statement_audit.
   (a field in the parser call), but not the benchmark default, since it is not better here and ALCE precision
   drops 1.3 points.
 
+### Step 2: a retrieval retry before "not stated" (2026-12-03)
+
+`retry.py`, `run_filtered.py --retry`: on an abstention (the eval's own check, nulls included), one flash-lite
+call writes up to 3 search queries for what the reader's working could not find; their dense top 50 in the
+filtered filings is kept to the filing of the first search's top chunk, reranked by the cross-encoder against
+the query and fused by RRF; up to 3 whole pages not already shown are added, and the reader answers once more.
+200-question set, both judges, against `h_verified_regex`:
+
+| Run | Gemini | Claude | Adjudicated | Nulls | False "not stated" | Wrong | Faithfulness | ALCE precision | Cost / question |
+|---|---|---|---|---|---|---|---|---|---|
+| Reference (`h_verified_regex`) | 113 | 107 | 110 | 47 / 50 | 0.140 | 0.107 | 0.865 | 0.767 | $0.0059 |
+| Retry v1, unrestricted dense (`i_retry`) | 113 | 107 | 110 | 47 / 50 | 0.133 | 0.113 | 0.861 | 0.761 | $0.0061 |
+| **Retry v2, top filing + reranker (`i_retry_v2`)** | **117** | **111** | **114 (0.760)** | 47 / 50 | **0.107** | 0.113 | 0.854 | 0.753 | $0.0062 |
+
+- **v1 was a no-op.** It added a gold page for none of 16 retried answerables: the dense search drifted to
+  the company's other filings (the filter often keeps several), and bge-small missed generic queries ("Item 3.
+  Legal Proceedings", "customer concentration").
+- **v2: +4 / −0 for both judges and adjudicated** (exact p = 0.125, the smallest possible with 4 discordant
+  pairs), all on the test split (Gemini test 0.778 -> 0.818), no null answered (42 retried, 0 answered), one
+  more wrong answer (AmEx operating margin, 0.107 -> 0.113). Fixed: JPMorgan gross margin ("not relevant for a
+  bank"), Adobe free cash flow conversion, Ulta inventory drivers (the retry found the gold page), Best Buy
+  acquisitions.
+- **Only 1 of the 4 fixes came from a found gold page.** In Adobe and Best Buy the gold page was already in the
+  top 10, and JPMorgan needed a judgement: the extra related pages made the reader commit. Of the 21
+  declined answerables, 9 already had the gold page in the top 10, so most of what remains is the reader, and
+  most remaining declines are qualitative (acquisitions, legal matters, spin-offs, customers), not missing line
+  items.
+- **Decision:** keep retry v2 in the stack (cost +$0.0003 per question, guards hold). It is re-tested with the
+  whole stack in the final frozen run.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

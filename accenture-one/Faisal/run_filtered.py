@@ -28,6 +28,8 @@ runs, so his results stay untouched:
   filter had to drop the fiscal year;
 * ``--statements verified`` reads the LLM-verified tags (``audit_statements.py build``), and ``--needs llm`` or
   ``--needs union`` picks the statements with the LLM need detector (``needs.py``) or with it and the vocabulary;
+* ``--retry`` (step 2, ``retry.py``): when an answer abstains, one flash-lite call names what the working could not
+  find, a search for it adds up to 3 whole pages, and the reader answers once more;
 * ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``);
 * ``--judge-template fb`` judges correctness with ``judging.FB_JUDGE_PROMPT`` (numeric tolerance, units and formats)
   instead of the harness prompt, and ``--second-judge MODEL`` also judges correctness with a second model, e.g.
@@ -77,7 +79,7 @@ def use_reasoning_reader(module, definitions: bool = False) -> None:  # noqa: AN
 
 
 def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False,  # noqa: ANN001
-                hybrid_extra: int | None = None, statements: str | None = None, needs: str = "regex") -> None:
+                hybrid_extra: int | None = None, statements: str | None = None, needs: str = "regex", retry: bool = False) -> None:
     """Replace the eval's ``retrieve_all``: optional reranking, then the reader's sources from ``context``."""
     import context  # noqa: PLC0415
     from context import DEFAULT_N, build_context  # noqa: PLC0415
@@ -152,6 +154,11 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
             out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
         if reranker:
             reranker.save()
+        if retry:
+            import retry as rt  # noqa: PLC0415
+
+            rt.register(stamped, parsed, level, list(questions), {qid: ev for qid, (_, ev, _) in out.items()},
+                        {qid: r.hits[0][0].split("::")[0] for qid, (r, _, _) in out.items() if r.hits}, rerank, strategy)
         if statements:
             print(f"statement router added pages for {n_routed[0]} of {len(questions)} questions", flush=True)
         return out
@@ -175,6 +182,7 @@ def main() -> int:
                     help="which statements a question needs: the vocabulary, the LLM (needs.py), or both")
     ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
+    ap.add_argument("--retry", action="store_true", help="on an abstention, search for what the working says is missing and answer once more")
     ap.add_argument("--judge-template", choices=("harness", "fb"), default="harness", help="correctness judge prompt")
     ap.add_argument("--second-judge", default=None, help="a second correctness judge, e.g. claude-sonnet-5-5")
     args, rest = ap.parse_known_args()
@@ -192,18 +200,26 @@ def main() -> int:
 
         if args.reader in ("reason", "defs"):
             use_reasoning_reader(run_rag_eval, definitions=args.reader == "defs")
+        if args.retry and args.context == "chunks":
+            ap.error("--retry adds whole pages: use it with a page context (e.g. --context hybrid)")
         if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite or args.statements:
             use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite,
-                        args.hybrid_extra, args.statements, args.needs)
+                        args.hybrid_extra, args.statements, args.needs, args.retry)
+        if args.retry:
+            import retry as rt  # noqa: PLC0415
+
+            rt.install(run_rag_eval, config)
         judges = None
         if args.judge_template != "harness" or args.second_judge:
             import judging  # noqa: PLC0415
 
             judges = judging.use_judges(run_rag_eval, config, template=args.judge_template, second=args.second_judge)
         status = run_rag_eval.main(rest)
+        level = rest[rest.index("--level") + 1] if "--level" in rest else "full"
+        run_dir = config.OUT / "rag_eval" / args.strategy_hint(rest) / level / ("smoke" if "--limit" in rest else "")
+        if args.retry and status == 0:
+            rt.finish(run_dir, config.GOLDEN, config.GENERATION_MODEL, config.priced)
         if judges is not None and status == 0:
-            level = rest[rest.index("--level") + 1] if "--level" in rest else "full"
-            run_dir = config.OUT / "rag_eval" / args.strategy_hint(rest) / level / ("smoke" if "--limit" in rest else "")
             judging.finish(judges, run_dir)
             print(f"judges: {json.dumps({k: v for k, v in json.loads((run_dir / 'scores.json').read_text())['judges'].items() if not k.startswith('only_')})}")
         return status
