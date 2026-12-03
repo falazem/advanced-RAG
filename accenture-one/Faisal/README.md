@@ -16,6 +16,111 @@ This folder adds three things:
 3. **End-to-end metrics**: failure@10, MRR, answer correctness, faithfulness,
    answer relevance, citation precision, and correct abstention on the nulls.
 
+## Improved pipeline (2026-12-03)
+
+The baseline below, plus Dmitry's metadata filter (`../Dmitry/`), was improved
+one paired experiment at a time. `IMPROVEMENT_PLAN.md` records each step, its
+McNemar test and its guard check. The frozen stack:
+
+1. **Metadata filter** (Dmitry): a flash-lite parse of company, fiscal year,
+   doc type, quarter and filing date limits the search to matching filings.
+2. **Query rewriting:** flash-lite writes search queries for each question.
+   Their dense rankings and the question's ranking reranked by
+   `BAAI/bge-reranker-base` (over the dense top 50) are fused by RRF.
+3. **Hybrid context:** the whole page of each of the top 5 chunks, plus the
+   next page, plus the next 20 chunks.
+4. **Statement router:** when a question needs a primary statement (a
+   vocabulary detector) and the year matches the filing, the statement's
+   pages are added. The pages were tagged at ingestion by a regex and verified
+   by an LLM (`audit_statements.py build`).
+5. **Reasoning reader:** `gemini-3.5-flash-lite` writes its working, then the
+   answer with citations.
+6. **Retry before "not stated":** on an abstention, flash-lite writes up to 3
+   queries for what the working says is missing. They are searched in the top
+   filing and reranked, up to 3 new pages are added, and the reader answers
+   once more.
+
+```bash
+$PY -u run_filtered.py --dataset outputs/golden_dataset.jsonl --out k_final_v1 --strategy plain \
+  --reader reason --context hybrid --hybrid-extra 20 --rewrite --rerank BAAI/bge-reranker-base \
+  --statements verified --retry --judge-template fb --second-judge claude-sonnet-5-5
+```
+
+**Final run, 200 questions** (`outputs/k_final_v1/`; v2 nulls in
+`outputs/k_final_v2/`):
+- **Judging.** Two judges, `gemini-3.8-flash` and `claude-sonnet-5-5`, with a
+  numeric-tolerance prompt (`judging.py`). They disagreed on 6 of 150
+  questions, and those 6 were settled by hand under one written policy
+  (`outputs/adjudication.json`).
+- **Bounds.** "Adjudicated" is the headline. The two judges alone give its
+  lower and upper bounds.
+- **Cost.** About $0.006 per question.
+
+| Metric | Baseline, all filings | + metadata filter | **Frozen pipeline** | 3.8-flash reader | Long context, gold filing |
+|---|---|---|---|---|---|
+| Answer correctness (150) | 0.200 | 0.313 | **0.760 (114)**, judges 0.740–0.780 | 0.780 (117), 0.747–0.787 | 0.793 (119), 0.760–0.780* |
+| failure@10 / MRR@10 | 0.617 / 0.165 | 0.403 / 0.299 | **0.248 / 0.414** | same retrieval | no retrieval |
+| False "not stated" | 0.753 | 0.607 | **0.107** | 0.120 | 0.053 |
+| Wrong answers (attempted, incorrect; primary judge) | 0.047 | 0.080 | **0.113** | 0.093 | 0.167 |
+| Nulls declined, v1 (50) / v2 (65) | 0.98 / — | 0.98 / 1.00 | **0.94 / 0.985** | 1.00 / — | 0.92 / — |
+| RAGAS faithfulness / answer relevancy | 0.893 / 0.853 | 0.899 / — | **0.854 / 0.869** | 0.920 / 0.873 | not scored |
+| ALCE citation precision / recall | 0.692 / 0.770 | 0.697 / — | **0.753 / 0.774** | 0.795 / 0.851 | not scored |
+| Cost / generation latency (median; baseline columns: mean) | $0.0012 / 0.65 s | $0.0015 / 1.64 s | **$0.0062 / 1.1 s** | $0.0152 / 4.4 s | $0.0389 / 1.7 s |
+
+\* Above both judges: the hand policy credits two answers both judges
+rejected, Corning's standard working capital and American Water's $0.389B
+dividends. The pipeline's identical answers were credited too.
+
+The baseline and filter columns were scored by the single harness judge. The
+tolerance prompt alone changes 3 verdicts, all rounding.
+
+**How the score moved** (flash-lite reader throughout; correctness on 150, each
+step paired against the one before):
+
+| Step | Correctness | failure@10 | What changed |
+|---|---|---|---|
+| Baseline, all 84 filings | 0.200 | 0.617 | dense top 10, inline cited answer |
+| + metadata filter (Dmitry) | 0.313 | 0.403 | search only the matching filings |
+| + reasoning reader | 0.380 | 0.403 | working first, then the answer: fewer false "not stated" |
+| + whole pages and the next page | 0.547 | 0.403 | tables arrive whole; +30 / −5 |
+| + reranker, hybrid pages + chunks | 0.600 | 0.362 | |
+| + query rewriting (RRF), +20 chunks | 0.673 | 0.248 | |
+| + statement router, year rule | 0.733 | 0.248 | +8 / −1 on the test split (p = 0.039) |
+| two judges + adjudication | 0.733 | 0.248 | measurement only; it survives a cross-family judge |
+| + verified statement tags (router v2) | 0.733 | 0.248 | accuracy-neutral; it fixes bank and guarantor tags |
+| **+ retry before "not stated"** | **0.760** | 0.248 | +4 / −0 |
+
+**Read these with care:**
+- **The test split is not truly held out.** The steps were chosen on the
+  dev/test split, but every one of the 150 questions was examined while
+  diagnosing failures. 0.760 is a tuned figure, not an out-of-sample estimate.
+- **The sample is small.** Two equivalent runs disagree on about 27 of 150
+  questions. Only the filter, the reasoning reader, whole pages, rewriting and
+  the router are individually significant.
+- **Tried and not adopted:**
+  - a definitions sheet, whole or scoped (it fixes formula errors, but raises
+    wrong answers and answers a null);
+  - LLM need detection for the router (equal accuracy on fewer routed
+    questions; it is the production design, not the benchmark default);
+  - contextual chunk headers (redundant once the filter and whole pages are in).
+- **The 3.8-flash reader is not significantly better:** +9 / −6, p = 0.61. It
+  declines all 50 nulls and makes fewer wrong answers, at 2.5× the cost and 4×
+  the latency.
+- **Long context is not a better system on these numbers:**
+  - The arm (`run_longcontext.py`) gives the same flash-lite reader the whole
+    gold filing, a median of 119k tokens, with no retrieval.
+  - It scores 0.793 against 0.760: +14 / −9, p = 0.40.
+  - It declines far less often (false "not stated" 0.053). The cost is more
+    wrong answers (0.167 against 0.113) and more answered nulls (46/50 against
+    47/50).
+  - It costs 6× as much per question.
+  - It is also handed the right filing. In production that is the metadata
+    filter's job: the filter keeps the gold filing 99.3% of the time, with a
+    median of 1 candidate filing.
+  - So "filter, then the whole filing" is a viable design for corpora whose
+    filings fit in context. Retrieval stays the cheaper and more conservative
+    one.
+
 ## Results
 
 <!-- RESULTS:START -->
@@ -178,6 +283,13 @@ picks up where it stopped. The dense collection is cached with
 | `run_baseline.py` | Step 3: retrieval, generation, judging, and scores |
 | `ragas_metrics.py` | RAGAS Faithfulness and ResponseRelevancy, adapted from RI1's `ragas_eval.py` |
 | `compare_strategies.py` | Plain against table-aware metric table and paired correctness (`outputs/strategy_comparison.json`) |
+| `run_filtered.py` | The improved pipeline: Dmitry's filtered eval, with the readers, context, rewriting, reranking, router, retry and two-judge options |
+| `readers.py`, `context.py`, `rewrite.py`, `retrieval_lab.py` | The reasoning reader, whole-page context, query rewriting, and the reranker / RRF retrieval lab |
+| `statements.py`, `audit_statements.py`, `needs.py` | The statement router: page tagger, LLM tag verifier (`outputs/statement_tags.json`), LLM need detector |
+| `retry.py` | The retrieval retry before "not stated" |
+| `judging.py` | Tolerance judge prompt, second judge, hand adjudication (`outputs/adjudication.json`), `report` and paired `compare` |
+| `run_longcontext.py` | Control arm: the whole gold filing to the reader, no retrieval |
+| `run_oracle.py`, `analyze_run.py`, `build_nulls_v2.py` | Oracle decomposition, per-run failure analysis, the 65-null v2 set |
 
 `run_baseline.py --strategy table_aware` runs the same evaluation on the
 table-aware chunks. It reads the qrels from

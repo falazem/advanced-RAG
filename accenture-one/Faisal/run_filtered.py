@@ -33,6 +33,8 @@ runs, so his results stay untouched:
   ``--needs union`` picks the statements with the LLM need detector (``needs.py``) or with it and the vocabulary;
 * ``--retry`` (step 2, ``retry.py``): when an answer abstains, one flash-lite call names what the working could not
   find, a search for it adds up to 3 whole pages, and the reader answers once more;
+* ``--generator MODEL`` swaps the reader (step 5's gemini-3.8-flash row); the parser, rewrites and retry queries
+  stay on flash-lite;
 * ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``);
 * ``--judge-template fb`` judges correctness with ``judging.FB_JUDGE_PROMPT`` (numeric tolerance, units and formats)
   instead of the harness prompt, and ``--second-judge MODEL`` also judges correctness with a second model, e.g.
@@ -210,6 +212,7 @@ def main() -> int:
                     help="which statements a question needs: the vocabulary, the LLM (needs.py), or both")
     ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
+    ap.add_argument("--generator", default=None, help="the reader model, e.g. gemini-3.8-flash (default: the family's generation role)")
     ap.add_argument("--retry", action="store_true", help="on an abstention, search for what the working says is missing and answer once more")
     ap.add_argument("--judge-template", choices=("harness", "fb"), default="harness", help="correctness judge prompt")
     ap.add_argument("--second-judge", default=None, help="a second correctness judge, e.g. claude-sonnet-5-5")
@@ -222,6 +225,12 @@ def main() -> int:
     config.CACHE.mkdir(parents=True, exist_ok=True)
     if args.dataset is not None:
         config.GOLDEN = args.dataset.resolve()
+    if args.generator:
+        from aieng.advanced_rag.models import choose_models  # noqa: PLC0415
+
+        config.GENERATION_MODEL = args.generator
+        config.model_set = lambda: choose_models("google", generation=args.generator)
+        print(f"reader: {args.generator}")
 
     if args.command == "run":
         from eval import run_rag_eval  # noqa: PLC0415

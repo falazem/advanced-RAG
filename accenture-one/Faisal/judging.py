@@ -160,13 +160,16 @@ def summarise(rows: pd.DataFrame, adjudication: dict[str, dict[str, Any]] | None
         agree = a == b
         adjudication = adjudication or {}
         shas = adjudication.get("_shas", {})
-        settled_ = {q: v for q in wide.index[~agree] if (v := settled(adjudication, q, shas.get(q, ""))) is not None}
+        # As in final_verdicts: a hand verdict on this exact answer wins, agreed judges or not.
+        hand = {q: v for q in wide.index if (v := settled(adjudication, q, shas.get(q, ""))) is not None}
+        settled_ = {q: v for q, v in hand.items() if not agree[q]}
+        overridden = sorted(q for q, v in hand.items() if agree[q] and v != bool(a[q]))
         unsettled = [q for q in wide.index[~agree] if q not in settled_]
-        base = int((a & b).sum()) + sum(settled_.values())
+        base = int(sum(hand[q] if q in hand else bool(a[q]) for q in wide.index[agree])) + sum(settled_.values())
         n = len(wide)
         out.update({"agreement": round(float(agree.mean()), 4), "kappa": kappa(a, b), "disagreements": int((~agree).sum()),
                     "only_" + wide.columns[0]: sorted(wide.index[a & ~b]), "only_" + wide.columns[1]: sorted(wide.index[b & ~a]),
-                    "adjudicated": {"settled": len(settled_), "unsettled": unsettled,
+                    "adjudicated": {"settled": len(settled_), "unsettled": unsettled, "overrides_agreed_judges": overridden,
                                     "correct_low": base, "correct_high": base + len(unsettled), "of": n,
                                     "rate_low": round(base / n, 4), "rate_high": round((base + len(unsettled)) / n, 4)}})
     return out

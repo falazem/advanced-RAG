@@ -865,6 +865,87 @@ chosen after seeing the first run, so tuned on seen questions).
   judges called Corning's reworded but unchanged answer wrong in `j_defs_scoped`; a question-keyed verdict was
   never consulted. Earlier comparisons reproduce exactly.
 
+### Step 4: contextual chunk headers (skipped, 2026-12-03)
+
+Not run. Three things the data shows make it redundant here:
+- **Company and year:** the metadata filter already restricts the search to the right filing (median 1
+  candidate filing, gold-filing survival 0.993), so a company/year header on every chunk adds nothing.
+- **Section context:** every top chunk already arrives as its whole page plus the next page.
+- **Section headings:** Docling's page markdown has headings on only 14 of 11,649 pages, so a section-title
+  header would be mostly empty.
+
+Only 11 answerables are true retrieval misses that the router does not cover. Headers are a production item
+for corpora without a reliable metadata filter.
+
+### Step 5: frozen final run and two control arms (2026-12-03)
+
+**Frozen stack:** `i_retry_v2`'s flags, unchanged, rerun from a clean output directory:
+
+```
+--reader reason --context hybrid --hybrid-extra 20 --rewrite --rerank BAAI/bge-reranker-base
+--statements verified --retry --judge-template fb --second-judge claude-sonnet-5-5 --strategy plain
+```
+
+Outputs: `outputs/k_final_v1/` (50 nulls) and `outputs/k_final_v2/` (65 nulls). Both reproduce `i_retry_v2`
+exactly (114 adjudicated; nulls 47/50 and 64/65).
+
+**Two control arms, paired against the frozen pipeline:**
+- **3.8-flash reader** (`run_filtered.py --generator gemini-3.8-flash`, `outputs/k_flash_v1/`): the same
+  retrieval and context, a stronger reader.
+- **Long context** (`run_longcontext.py`, `outputs/l_longcontext_v1/`): no retrieval. The flash-lite reader gets
+  the whole gold filing (a median of 119k tokens). Each null gets its seed question's filing.
+
+| Run | Adjudicated | Judges (Claude–Gemini) | vs frozen | Nulls (50) | False "not stated" | Wrong (Gemini) | Faithfulness | ALCE precision | Cost / q | Gen. latency (median) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Frozen pipeline** | **0.760 (114)** | 0.740–0.780 | — | 47 | 0.107 | 0.113 | 0.854 | 0.753 | $0.0062 | 1.1 s |
+| 3.8-flash reader | 0.780 (117) | 0.747–0.787 | +9 / −6, p = 0.61 | **50** | 0.120 | **0.093** | **0.920** | **0.795** | $0.0152 | 4.4 s |
+| Long context, gold filing | 0.793 (119) | 0.760–0.780 | +14 / −9, p = 0.40 | 46 | **0.053** | 0.167 | not scored | not scored | $0.0389 | 1.7 s |
+
+**Adjudication:** 13 hand verdicts were added, all under the step 1 policy and each tied to its answer's hash
+(`outputs/adjudication.json`):
+- **3.8-flash, 7 verdicts:**
+  - correct: Corning (the standard working-capital definition), Verizon (a valid capital-intensity
+    metric), Amcor (81 of 93 is the 87% share), 3M and American Water (the same substance or figure as the
+    pipeline answers both judges accepted);
+  - wrong: Best Buy (wrong period), AES (hedged).
+- **Long context, 5 verdicts:**
+  - correct: Verizon and CVS (valid capital-intensity bases), Costco (an exact match where Claude's reply
+    failed to parse), Corning and American Water (as above).
+- **Two of these override both judges** (Corning and American Water in the long-context arm), so its 0.793 sits
+  above both judges' bounds. Under the judges alone it ties the pipeline.
+
+**Reading the arms:**
+- **Neither arm is significantly better** than the frozen pipeline.
+- **The 3.8-flash reader is a quality upgrade rather than an accuracy upgrade:**
+  - it declines every null and makes fewer wrong answers;
+  - faithfulness rises by 6.6 points and ALCE precision by 4.2;
+  - it costs 2.5× as much, with 4× the generation latency;
+  - its fixes and breaks barely overlap, which is the same churn seen in every reader change.
+- **Long context trades declines for wrong answers.** It almost never says "not stated", but it answers 25
+  questions wrongly against 17, and declines 46 nulls against 47.
+- **Long context gets filing selection for free.** It is handed the gold filing, which no production system
+  is. Even so, it ties the pipeline at 6× the cost.
+- **It fixes some period errors:** for example Best Buy, where the whole filing holds the FY2023 margins the
+  retrieved pages lacked.
+- **It loses narrative questions** that the router and retry pages answer, such as 3M's operating-margin
+  drivers.
+- **"Metadata filter, then the whole filing" is a viable production design** where filings fit in context.
+  The filter keeps the gold filing for 99.3% of questions.
+
+**Caveats for the write-up:**
+- **The test split is not truly held out.** Every one of the 150 answerables was read while diagnosing
+  failures, and several choices (the router's year rule, the retry's filing restriction, the definition
+  scopes) were made after seeing per-question results. 0.760 is a tuned, in-sample figure.
+- **A fresh set is needed for an out-of-sample number.** The FinanceBench questions outside the open sample,
+  or new nulls, would give one.
+- **The sample is small.** Two equivalent runs disagree on about 27 of 150 questions, and of the arms tested
+  only the large steps (the filter, the reasoning reader, whole pages, rewriting, the router on the test split)
+  are individually significant. The retry's +4 / −0 is consistent but not significant (p = 0.125).
+
+**Final decision:** the frozen pipeline (`k_final_v1`, adjudicated **0.760**, judges 0.740–0.780, nulls
+47/50 and 64/65, $0.0062 per question) is the result. The 3.8-flash reader is the upgrade path when null
+safety and faithfulness matter more than cost.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

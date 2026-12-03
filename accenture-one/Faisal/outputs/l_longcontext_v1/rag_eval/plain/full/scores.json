@@ -1,0 +1,66 @@
+{
+ "run": "l_longcontext_v1",
+ "arm": "long context: the whole gold filing, no retrieval",
+ "reader": "gemini-3.5-flash-lite",
+ "dataset": "golden_dataset.jsonl",
+ "seconds": 198.9,
+ "counts": {
+  "questions": 200,
+  "answerable": 150,
+  "null": 50
+ },
+ "answer_correctness": {
+  "correct": 117,
+  "of": 150,
+  "rate": 0.78
+ },
+ "judges": {
+  "per_judge": {
+   "claude-sonnet-5-5": {
+    "correct": 114,
+    "of": 150,
+    "rate": 0.76,
+    "failures": 1
+   },
+   "gemini-3.8-flash": {
+    "correct": 117,
+    "of": 150,
+    "rate": 0.78,
+    "failures": 0
+   }
+  },
+  "agreement": 0.98,
+  "kappa": 0.9436,
+  "disagreements": 3,
+  "only_claude-sonnet-5-5": [],
+  "only_gemini-3.8-flash": [
+   "financebench_id_00215",
+   "financebench_id_00790",
+   "financebench_id_04209"
+  ],
+  "adjudicated": {
+   "settled": 3,
+   "unsettled": [],
+   "overrides_agreed_judges": [
+    "financebench_id_00005",
+    "financebench_id_05718"
+   ],
+   "correct_low": 119,
+   "correct_high": 119,
+   "of": 150,
+   "rate_low": 0.7933,
+   "rate_high": 0.7933
+  }
+ },
+ "adjudicated_known": 119,
+ "adjudicated_unsettled": [],
+ "abstention": {
+  "correct_abstentions": 46,
+  "of_nulls": 50,
+  "false_abstention_rate": 0.0533
+ },
+ "wrong_answer_rate": 0.1667,
+ "cost_per_question_usd": 0.0389,
+ "prompt_tokens_median": 118858,
+ "generation_latency_s_median": 1.7
+}
