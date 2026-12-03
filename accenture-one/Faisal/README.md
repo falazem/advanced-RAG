@@ -54,7 +54,9 @@ $PY -u run_filtered.py --dataset outputs/golden_dataset.jsonl --out k_final_v1 -
   (`outputs/adjudication.json`).
 - **Bounds.** "Adjudicated" is the headline. The two judges alone give its
   lower and upper bounds.
-- **Cost.** About $0.006 per question.
+- **Cost and latency.** $0.0080 and 18.4 s per question, counting every call
+  the system makes to answer (see the full accounting below; judging and RAGAS
+  are excluded).
 
 | Metric | Baseline, all filings | + metadata filter | **Frozen pipeline** | 3.8-flash reader | Long context, gold filing |
 |---|---|---|---|---|---|
@@ -65,7 +67,7 @@ $PY -u run_filtered.py --dataset outputs/golden_dataset.jsonl --out k_final_v1 -
 | Nulls declined, v1 (50) / v2 (65) | 0.98 / — | 0.98 / 1.00 | **0.94 / 0.985** | 1.00 / — | 0.92 / — |
 | RAGAS faithfulness / answer relevancy | 0.893 / 0.853 | 0.899 / — | **0.854 / 0.869** | 0.920 / 0.873 | not scored |
 | ALCE citation precision / recall | 0.692 / 0.770 | 0.697 / — | **0.753 / 0.774** | 0.795 / 0.851 | not scored |
-| Cost / generation latency (median; baseline columns: mean) | $0.0012 / 0.65 s | $0.0015 / 1.64 s | **$0.0062 / 1.1 s** | $0.0152 / 4.4 s | $0.0389 / 1.7 s |
+| Cost / latency per question, full (mean) | $0.0012 / 0.7 s | $0.0016 / 1.7 s | **$0.0080 / 18.4 s** | $0.0198 / 24.4 s | $0.0389 / 1.7 s |
 
 \* Above both judges: the hand policy credits two answers both judges
 rejected, Corning's standard working capital and American Water's $0.389B
@@ -77,18 +79,64 @@ tolerance prompt alone changes 3 verdicts, all rounding.
 **How the score moved** (flash-lite reader throughout; correctness on 150, each
 step paired against the one before):
 
-| Step | Correctness | failure@10 | What changed |
-|---|---|---|---|
-| Baseline, all 84 filings | 0.200 | 0.617 | dense top 10, inline cited answer |
-| + metadata filter (Dmitry) | 0.313 | 0.403 | search only the matching filings |
-| + reasoning reader | 0.380 | 0.403 | working first, then the answer: fewer false "not stated" |
-| + whole pages and the next page | 0.547 | 0.403 | tables arrive whole; +30 / −5 |
-| + reranker, hybrid pages + chunks | 0.600 | 0.362 | |
-| + query rewriting (RRF), +20 chunks | 0.673 | 0.248 | |
-| + statement router, year rule | 0.733 | 0.248 | +8 / −1 on the test split (p = 0.039) |
-| two judges + adjudication | 0.733 | 0.248 | measurement only; it survives a cross-family judge |
-| + verified statement tags (router v2) | 0.733 | 0.248 | accuracy-neutral; it fixes bank and guarantor tags |
-| **+ retry before "not stated"** | **0.760** | 0.248 | +4 / −0 |
+| Step | Correctness | failure@10 | Cost / q | Latency / q | What changed |
+|---|---|---|---|---|---|
+| Baseline, all 84 filings | 0.200 | 0.617 | $0.0012 | 0.7 s | dense top 10, inline cited answer |
+| + metadata filter (Dmitry) | 0.313 | 0.403 | $0.0016 | 1.7 s | search only the matching filings |
+| + reasoning reader | 0.380 | 0.403 | $0.0019 | 2.1 s | working first, then the answer: fewer false "not stated" |
+| + whole pages and the next page | 0.547 | 0.403 | $0.0035 | 2.2 s | tables arrive whole; +30 / −5 |
+| + reranker, hybrid pages + chunks | 0.600 | 0.362 | $0.0046 | 11.0 s | the CPU reranker adds 8.9 s |
+| + query rewriting (RRF) | 0.653 | 0.248 | $0.0048 | 12.1 s | one flash-lite call, up to 3 more searches |
+| + 20 extra chunks instead of 10 | 0.673 | 0.248 | $0.0059 | 12.3 s | |
+| + statement router, year rule | 0.733 | 0.248 | $0.0061 | 12.3 s | +8 / −1 on the test split (p = 0.039); no model calls |
+| two judges + adjudication | 0.733 | 0.248 | $0.0061 | 12.1 s | measurement only; it survives a cross-family judge |
+| + verified statement tags (router v2) | 0.733 | 0.248 | $0.0061 | 12.1 s | accuracy-neutral; it fixes bank and guarantor tags |
+| **+ retry before "not stated"** | **0.760** | 0.248 | **$0.0080** | **18.4 s** | +4 / −0 |
+
+### Cost and latency, full accounting
+
+Everything the system does to answer one question, averaged over the 200
+questions of `k_final_v1`. The judges, RAGAS and the citation checks are
+evaluation and are left out, as is one-time ingestion (the statement-tag
+verifier costs about $0.05 for all 84 filings). Latency is the sum of the steps
+run one after another on the 8-core Coder workspace, with no GPU.
+
+| Component | Runs on | Per question | Mean latency | Mean cost |
+|---|---|---|---|---|
+| Read the question for the metadata filter | `gemini-3.5-flash-lite` | 1 call | 0.65 s | $0.00030 |
+| Rewrite into search queries | `gemini-3.5-flash-lite` | 1 call | 0.65 s | $0.00016 |
+| Search: embed, filtered Qdrant search, pages, router | local CPU | 2.2 searches | 0.72 s | — |
+| Rerank the dense top 50 | `bge-reranker-base`, local CPU | 50 pairs | 8.91 s | — |
+| First answer | `gemini-3.5-flash-lite` | 1 call | 1.18 s | $0.00563 |
+| Retry: write queries | `gemini-3.5-flash-lite` | 0.34 calls (68 of 200) | 0.25 s | $0.00007 |
+| Retry: searches | local CPU | 0.77 searches | 0.32 s | — |
+| Retry: rerank | `bge-reranker-base`, local CPU | 30.5 pairs | 5.44 s | — |
+| Retry: second answer | `gemini-3.5-flash-lite` | 0.29 calls (57 of 200) | 0.30 s | $0.00181 |
+| **Total** | | | **18.4 s** | **$0.0080** |
+
+How each figure was measured:
+- **Model calls:** latency is the proxy's recorded service time of the call when
+  it was first made (re-runs hit the cache). Cost is tokens at the proxy's rates.
+- **Retry query calls:** rebuilt and priced from the cache; all 68 prompts hit
+  it.
+- **Retry second answers:** timed in the live `i_retry_v2` run. The eval prices
+  only the final answer, so the first-pass cost of retried questions ($0.31 over
+  200 questions) is added here.
+- **Search:** timed in the pipeline. The retry's searches are not timed, so they
+  are estimated at 0.42 s each, the per-search time the pipeline shows when the
+  rewrites add searches.
+- **Reranker:** the pipeline reads cached scores, so its time is measured
+  separately. `bge-reranker-base` on CPU (batch 32, 512-token pairs) takes 8.9 s
+  per 50 real chunks, 0.178 s a pair.
+- **Where the time goes:** the reranker is 14.3 of the 18.4 seconds. A GPU would
+  remove most of that (not measured here), and the parse and rewrite calls could
+  run in parallel.
+- **A retried question** (68 of 200) waits about 18 s longer than the average.
+
+The gemini-3.8-flash reader on the same stack costs $0.0198 per question
+($0.0143 for the first answer, $0.0049 for the second) and takes 24.4 s
+(5.6 s for the first answer). The long-context arm is one call per question:
+$0.0389 and 1.7 s, with no filter, search or reranker.
 
 **Read these with care:**
 - **The test split is not truly held out.** The steps were chosen on the
@@ -104,8 +152,9 @@ step paired against the one before):
     questions; it is the production design, not the benchmark default);
   - contextual chunk headers (redundant once the filter and whole pages are in).
 - **The 3.8-flash reader is not significantly better:** +9 / −6, p = 0.61. It
-  declines all 50 nulls and makes fewer wrong answers, at 2.5× the cost and 4×
-  the latency.
+  declines all 50 nulls and makes fewer wrong answers, at 2.5× the cost ($0.0198
+  against $0.0080 per question) and 24.4 s against 18.4 s per question (its
+  answer call alone is about 4.7× slower).
 - **Long context is not a better system on these numbers:**
   - The arm (`run_longcontext.py`) gives the same flash-lite reader the whole
     gold filing, a median of 119k tokens, with no retrieval.
@@ -113,7 +162,7 @@ step paired against the one before):
   - It declines far less often (false "not stated" 0.053). The cost is more
     wrong answers (0.167 against 0.113) and more answered nulls (46/50 against
     47/50).
-  - It costs 6× as much per question.
+  - It costs about 5× as much per question ($0.0389 against $0.0080).
   - It is also handed the right filing. In production that is the metadata
     filter's job: the filter keeps the gold filing 99.3% of the time, with a
     median of 1 candidate filing.

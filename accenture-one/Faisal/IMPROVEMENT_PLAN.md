@@ -901,6 +901,12 @@ exactly (114 adjudicated; nulls 47/50 and 64/65).
 | 3.8-flash reader | 0.780 (117) | 0.747–0.787 | +9 / −6, p = 0.61 | **50** | 0.120 | **0.093** | **0.920** | **0.795** | $0.0152 | 4.4 s |
 | Long context, gold filing | 0.793 (119) | 0.760–0.780 | +14 / −9, p = 0.40 | 46 | **0.053** | 0.167 | not scored | not scored | $0.0389 | 1.7 s |
 
+**Cost and latency, fully counted** (README, "Cost and latency, full accounting"): the table's cost and latency
+are the eval's own (parse + final answer, and the answer's service time). Counting every call the system makes,
+including the rewrite, the retry's queries and first-pass answers, and the CPU reranker, the frozen pipeline costs
+**$0.0080 and 18.4 s per question**; the 3.8-flash reader costs $0.0198 and 24.4 s. The reranker accounts for 14.3 s of
+the 18.4 (0.178 s per pair on CPU, measured separately, because the runs read cached scores).
+
 **Adjudication:** 12 hand verdicts were added, all under the step 1 policy and each tied to its answer's hash
 (`outputs/adjudication.json`):
 - **3.8-flash, 7 verdicts:**
