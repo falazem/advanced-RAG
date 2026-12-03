@@ -26,7 +26,11 @@ runs, so his results stay untouched:
 * ``--statements`` (``statements.py``) adds the filing's balance sheet, income statement or cash flow statement
   pages when the question or its rewrites name or imply them, for the filing of the top-ranked chunk, unless the
   filter had to drop the fiscal year;
-* ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``).
+* ``--hybrid-extra N`` sets how many chunks ``hybrid`` adds after the pages (default 10, ``context.HYBRID_EXTRA``);
+* ``--judge-template fb`` judges correctness with ``judging.FB_JUDGE_PROMPT`` (numeric tolerance, units and formats)
+  instead of the harness prompt, and ``--second-judge MODEL`` also judges correctness with a second model, e.g.
+  ``claude-sonnet-5-5`` (``judging.py``: ``judges.jsonl`` and ``scores.json["judges"]``; RAGAS and ALCE stay on the
+  shared judge).
 
     python run_filtered.py run --strategy plain
     python run_filtered.py run --strategy plain --dataset outputs/golden_dataset_v2.jsonl --out filtered_v2
@@ -40,6 +44,7 @@ Wrapper options go before the eval's own options.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -156,6 +161,8 @@ def main() -> int:
     ap.add_argument("--statements", action="store_true", help="add the filing's primary statement pages a question needs")
     ap.add_argument("--hybrid-extra", type=int, default=None, help="chunks hybrid adds after the pages (default 10)")
     ap.add_argument("--rerank", default=None, help="cross-encoder over the dense top 50, e.g. BAAI/bge-reranker-base")
+    ap.add_argument("--judge-template", choices=("harness", "fb"), default="harness", help="correctness judge prompt")
+    ap.add_argument("--second-judge", default=None, help="a second correctness judge, e.g. claude-sonnet-5-5")
     args, rest = ap.parse_known_args()
     args.strategy_hint = lambda r: r[r.index("--strategy") + 1] if "--strategy" in r else "plain"
 
@@ -174,7 +181,18 @@ def main() -> int:
         if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite or args.statements:
             use_context(run_rag_eval, args.context, args.context_n, args.rerank, args.strategy_hint(rest), args.rewrite,
                         args.hybrid_extra, args.statements)
-        return run_rag_eval.main(rest)
+        judges = None
+        if args.judge_template != "harness" or args.second_judge:
+            import judging  # noqa: PLC0415
+
+            judges = judging.use_judges(run_rag_eval, config, template=args.judge_template, second=args.second_judge)
+        status = run_rag_eval.main(rest)
+        if judges is not None and status == 0:
+            level = rest[rest.index("--level") + 1] if "--level" in rest else "full"
+            run_dir = config.OUT / "rag_eval" / args.strategy_hint(rest) / level / ("smoke" if "--limit" in rest else "")
+            judging.finish(judges, run_dir)
+            print(f"judges: {json.dumps({k: v for k, v in json.loads((run_dir / 'scores.json').read_text())['judges'].items() if not k.startswith('only_')})}")
+        return status
     from eval import compare_to_baseline  # noqa: PLC0415
 
     sys.argv = [sys.argv[0], *rest]

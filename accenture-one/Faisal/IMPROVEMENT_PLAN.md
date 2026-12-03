@@ -707,6 +707,63 @@ A definition stated in the question wins.
   next attempt should apply it only when the router finds the question needs a statement, and then measure it
   with a judge that has a numeric tolerance.
 
+### Step 1 of the next plan: measurement fix, two judges and adjudication (2026-12-03)
+
+The reference pipeline (`f_statements_gated_x20`'s flags) rerun with `--judge-template fb --second-judge
+claude-sonnet-5-5` (`judging.py`), on the 200-question set (v1, 50 nulls, `outputs/g_judged_v1/`) and on v2 (65
+nulls, `outputs/g_judged_v2/`). Answers are byte-identical to the reference run; only the judging changed.
+RAGAS and ALCE stay on the shared judge. Cost: $6.23 (of which Claude $4.80); v2 came from the cache.
+
+| Metric | Value |
+|---|---|
+| Correctness, gemini-3.8-flash + tolerance prompt | 0.753 (113) |
+| Correctness, claude-sonnet-5-5 + tolerance prompt | 0.713 (107) |
+| Judge agreement / Cohen's kappa | 0.96 (6 disagreements) / 0.90 |
+| **Adjudicated correctness** (agreed verdicts + 6 hand verdicts, `outputs/adjudication.json`) | **0.733 (110)**; dev 0.686, test 0.758 |
+| failure@10 / MRR / recall@10 / nDCG@10 / doc-hit@10 | 0.248 / 0.414 / 0.337 / 0.292 / 0.993 |
+| RAGAS faithfulness / answer relevancy (128 non-abstained) | 0.872 / 0.869 |
+| ALCE citation precision macro / micro, recall | 0.769 / 0.711, 0.791 |
+| Gold-page citation precision (macro) | 0.659 |
+| False "not stated" | 0.147 |
+| Nulls declined: v1 / v2 | 47 / 50 (0.94) / 64 / 65 (0.985) |
+
+- **The tolerance rule is narrow:** it changes exactly 3 verdicts against the harness prompt, all rounding (Amazon
+  DPO 93.88 vs 93.86, Block 381.6 vs 382, Corning DPO 63.99 vs 63.86).
+- **The judges disagree in one direction only:** all 6 are Gemini "correct", Claude "wrong", on yes/no or open
+  questions whose conclusion matches but whose figures or metric differ. Settled with one policy: a right
+  conclusion with a stated figure outside tolerance is wrong (Verizon debt); a different but valid and true
+  metric is right (Verizon capital intensity, Corning working capital under the standard definition); an
+  answer from the wrong filing or period is wrong (Best Buy margins); hedged answers are not credited (AES ROA);
+  MGM's dividend total is on the cash flow statement (correct).
+- **Report the adjudicated number** (0.733) with the two judges as its bounds (0.713–0.753). The headline is
+  unchanged from Phase F, but it now survives a cross-family judge.
+- **The judge's `grounded` field is unreliable with whole pages:** the harness truncates every source to 1,200
+  characters in the judge prompt, so Claude called MGM's figure unsupported although it is on page 61. Use RAGAS
+  faithfulness (full contexts) for grounding.
+- **Parsing:** Claude returned 2 of 150 replies the harness parser rejects (a trailing comma; the JSON written
+  twice). `judging.clean_reply` keeps the last valid flat object.
+- **v1 null misses:** Foot Locker CEO (the known ambiguous null, dropped in v2), JPM VaR "Q2 2026" (answered with
+  2023 figures, a real wrong-year miss), Amcor same-store sales (answered with comparable constant-currency
+  sales).
+
+### Router audit (2026-12-03)
+
+`audit_statements.py` shows every page the regex tagger picked (237 pages, 79 filings) to gemini-3.8-flash and
+asks, from the page alone, which statement it is, whether it is the document's primary consolidated statement,
+whether it is complete, and its period columns ($0.38, `outputs/statement_audit.jsonl`).
+
+- **Tagger precision 228 / 237 (0.96):** balance 78 / 80, income 78 / 79, cash flow 72 / 78.
+- **The 9 errors are structural, not random:** 6 are JPMorgan (a bank's statements share few industrial line
+  items, so the tagger fell back to parent-company-only statements and a segment note), 1 is Amcor's Deed of
+  Cross Guarantee balance sheet, 2 are earnings-release layouts. 13 answerables sit on these filings.
+- **Need detection:** 78 of the 79 questions whose gold page is a tagged statement page are routed (recall
+  0.99); 115 are routed in all (precision 0.68), at about 700 tokens per routed question.
+- **The one regression is a vocabulary false positive:** "performed the best (by top line)" (Best Buy,
+  `financebench_id_01902`) matched the income-statement vocabulary; with the income statement added the reader
+  read "top line" as revenue share instead of growth.
+- **Next (router v2):** the LLM verdicts as an ingestion-time verifier (drop or replace wrong tags), and
+  `statements_needed` in the query parser, routed as the union with the regex vocabulary.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

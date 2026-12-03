@@ -1,0 +1,8 @@
+{
+ "financebench_id_00566": {"correct": false, "note": "Verizon debt: direction right, but the stated totals use long-term debt maturing within one year (9,813) instead of debt maturing within one year (9,963); implied decrease $379M vs $229M on the balance sheet. Policy: a right conclusion with a stated figure outside tolerance is wrong. Settled by the user 2026-12-03."},
+ "financebench_id_00005": {"correct": true, "note": "Corning working capital: yes, $2,278M under the standard definition (total current assets - total current liabilities); the reference's $831M uses a nonstandard operating-only definition the question does not state. Settled by the user 2026-12-03."},
+ "financebench_id_00215": {"correct": true, "note": "Verizon capital intensity: right conclusion with valid grounded metrics (PP&E share of assets, capex) instead of the reference's assets/revenue ratio. Settled by the user 2026-12-03."},
+ "financebench_id_00685": {"correct": false, "note": "Best Buy margins: answered from the 2017 10-K (FY2015-2017) instead of the FY2023 10-K; the matching conclusion is luck (a retrieval miss on a question with no year). Settled by the user 2026-12-03."},
+ "financebench_id_01254": {"correct": true, "note": "MGM dividends: 'yes, $4,048 thousand' matches 'Dividends paid to common shareholders (4,048)' in the 2022 cash flow statement (page 61); Claude's 'unsupported' came from the judge prompt's 1,200-character source truncation. Settled on the filing evidence 2026-12-03."},
+ "financebench_id_10420": {"correct": false, "note": "AES ROA: hedges between -1.42% and -1.53%; the primary value rounds to -0.01, not the reference -0.02. Hedged answers are not credited. Settled 2026-12-03."}
+}

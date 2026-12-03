@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Audit the statement router's page tagger with an LLM: is each tagged page really the filing's primary statement?
+
+``statements.tag_filing`` picks, per filing, the pages of the balance sheet, income statement and cash flow
+statement from regex line-item counts. Nothing had checked those picks. This script shows each picked page to
+``gemini-3.8-flash`` (one call per page, cached) and asks, from the page alone:
+
+* ``statement``: balance / income / cashflow / other;
+* ``primary``: the company's primary consolidated statement, not a condensed, parent-only, segment, quarterly
+  summary or MD&A table;
+* ``complete``: the whole statement is on the page (else it continues on another page);
+* ``periods``: the period columns.
+
+A pick is **right** when the LLM's statement equals the tag and ``primary`` is true. Writes
+``outputs/statement_audit.jsonl`` and prints precision per statement and the disagreements, for a hand check.
+
+    python audit_statements.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "Dmitry"))
+
+import config  # noqa: E402
+
+PROMPT = """You are checking one page of a company filing (10-K, 10-Q, 8-K or earnings release), given as markdown.
+
+Page:
+<<<
+{page}
+>>>
+
+Return one JSON object, no other text, with exactly these keys:
+  "statement": which financial statement this page shows: "balance" (balance sheet / statement of financial
+    position or condition), "income" (income statement / statement of operations or earnings; a statement of
+    comprehensive income alone is "other"), "cashflow" (statement of cash flows), or "other" (anything else:
+    notes, MD&A, segment tables, schedules, selected data, an index).
+  "primary": true if it is the document's main consolidated statement of that kind: the one in the financial
+    statements section of a 10-K, the condensed consolidated statement of a 10-Q (condensed is normal in a
+    10-Q), or the consolidated statement table of an earnings release or 8-K. False for parent-company-only,
+    segment, selected or quarterly financial data, pro forma, non-GAAP reconciliation or MD&A summary
+    versions, and for "other".
+  "complete": true if the whole statement is on this page; false if it starts or ends on another page.
+  "periods": list of the period column headings, e.g. ["December 31, 2022", "December 31, 2021"].
+"""
+
+
+def main() -> int:
+    import statements as st  # noqa: PLC0415
+    from context import _folders, page_text  # noqa: PLC0415
+
+    config.CACHE = HERE / "outputs" / "cache" / "filtered"
+    config.LATENCIES = config.CACHE / "latencies.json"
+    picks = [(doc, stmt, page) for doc in sorted(_folders()) for stmt, pages in st.tag_filing(doc).items() for page in pages]
+    prompts = [PROMPT.format(page=page_text(doc, page)) for doc, _, page in picks]
+    llm = config.LLM("gemini-3.8-flash", max_tokens=1500)
+    outcomes = llm.batch_checked(prompts, label="audit")
+    from judging import clean_reply  # noqa: PLC0415
+
+    rows = []
+    for (doc, stmt, page), o in zip(picks, outcomes, strict=True):
+        try:
+            v = json.loads(clean_reply(o.text or ""))
+        except json.JSONDecodeError:
+            v = {}
+        right = v.get("statement") == stmt and bool(v.get("primary"))
+        rows.append({"doc": doc, "tag": stmt, "page": page, "llm": v, "right": right, "raw": None if v else (o.text or repr(o.error))[:600]})
+    config.write_jsonl(HERE / "outputs" / "statement_audit.jsonl", rows)
+    book = llm.proxy.ledger
+    print(f"{len(rows)} tagged pages over {len({r['doc'] for r in rows})} filings; "
+          f"cost ${config.priced(llm.model, book.prompt_tokens, book.completion_tokens) or 0:.2f}")
+    for stmt in st.STATEMENTS:
+        sub = [r for r in rows if r["tag"] == stmt]
+        print(f"{stmt}: {sum(r['right'] for r in sub)}/{len(sub)} right; "
+              f"complete on the page {sum(bool(r['llm'].get('complete')) for r in sub if r['right'])}")
+    for r in rows:
+        if not r["right"]:
+            print("DISAGREE", r["doc"], r["tag"], r["page"], json.dumps(r["llm"]) if r["llm"] else "UNPARSED: " + repr(r["raw"][:200]))
+    llm.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
