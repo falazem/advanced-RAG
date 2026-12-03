@@ -836,6 +836,35 @@ the query and fused by RRF; up to 3 whole pages not already shown are added, and
 - **Decision:** keep retry v2 in the stack (cost +$0.0003 per question, guards hold). It is re-tested with the
   whole stack in the final frozen run.
 
+### Step 3: the definitions sheet, scoped (2026-12-03)
+
+Two scopes on top of `i_retry_v2` (200-question set, both judges, adjudicated with the hand verdicts):
+`--reader defs-scoped` gives the whole Phase F sheet to the questions the statement router added pages for;
+`--reader defs-terms` gives those questions only the definitions whose terms they name (`readers.definitions_for`;
+chosen after seeing the first run, so tuned on seen questions).
+
+| Run | Adjudicated | Fixed / broken | p | Nulls | Wrong | False "not stated" | Faithfulness | ALCE precision |
+|---|---|---|---|---|---|---|---|---|
+| Reference (`i_retry_v2`) | 114 | | | 47 / 50 | 0.113 | 0.107 | 0.854 | 0.753 |
+| `j_defs_scoped` | 119 | +7 / −2 | 0.18 | **46 / 50** | **0.127** | 0.080 | 0.833 | 0.723 |
+| `j_defs_terms` | 116 | +5 / −3 | 0.73 | 47 / 50 | **0.133** | 0.087 | 0.870 | 0.745 |
+
+- **The sheet fixes formula errors**: AMD's quick ratio, Adobe's operating margin, AmEx's gross margin, an EBITDA
+  question, AES's ROA, Boeing's gross margin.
+- **It also breaks answers, in three ways:** a definition overrides a judgement (JPMorgan: the gross-margin
+  definition sent the reader looking for cost of sales at a bank, losing "not relevant for a bank"); it pulls
+  "what drove X" answers off the narrative (Ulta SG&A, 3M operating margin); and arithmetic churn (Lockheed CAGR
+  0.4% -> 0.5%). The whole sheet also answered a nonexistent-segment null (AMD "Automotive", with Embedded growth).
+- **Neither scope passes the guards** (wrong ≤ about 0.12, nulls held): the gain is real but comes with the same
+  churn as Phase F's unscoped sheet. **Decision: not adopted**; `i_retry_v2` (0.760) stays the reference.
+- **A benchmark ambiguity to report:** the sheet's quick ratio is (cash + short-term investments + receivables) /
+  current liabilities; FinanceBench's is (current assets − inventories) / current liabilities. Both are textbook
+  definitions; the sheet was not changed to match.
+- **Measurement fix:** hand verdicts are now tied to a hash of the exact final answer they were given on
+  (`outputs/adjudication.json`, a list per question), and a hand verdict wins over the judges for that answer. Both
+  judges called Corning's reworded but unchanged answer wrong in `j_defs_scoped`; a question-keyed verdict was
+  never consulted. Earlier comparisons reproduce exactly.
+
 ## Phase E: retrieval (failure@10 and MRR) (about 3–4 h, under $1)
 
 Each step is scored retrieval-only before it goes end to end.

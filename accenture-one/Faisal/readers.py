@@ -65,6 +65,47 @@ DEFINITIONS = """- Unless the question defines a term itself (its definition the
   (0.448% to one decimal is 0.4%).
 """
 
+# Step 3: each definition with the question terms that call for it. ``definitions_for`` gives a question only the
+# definitions it names (plus the precedence and rounding rules), instead of the whole sheet.
+_DEF_LINES = DEFINITIONS.splitlines(keepends=True)
+_HEAD, _ROUNDING = _DEF_LINES[0], "".join(_DEF_LINES[-2:])
+_ITEMS: list[str] = []
+for _line in _DEF_LINES[1:-2]:
+    if _line.lstrip().startswith("*"):
+        _ITEMS.append(_line)
+    else:
+        _ITEMS[-1] += _line
+assert _HEAD + "".join(_ITEMS) + _ROUNDING == DEFINITIONS and len(_ITEMS) == 11
+DEFINITION_TRIGGERS: list[str] = [
+    r"gross (margin|profit)",
+    r"operating (margin|income|profit)|unadjusted|\bgaap\b",
+    r"\bebitda\b",
+    r"capex|capital expenditure|free cash ?flow|\bfcf\b|cash ?flow conversion",
+    r"working capital|current ratio|quick ratio|liquidity",
+    r"\baverage\b",
+    r"turnover|\bdpo\b|\bdso\b|\bdio\b|days (payable|sales|inventory)|cash conversion cycle",
+    r"\broa\b|return on assets|interest coverage|tax rate",
+    r"\bcagr\b|compound annual",
+    r"\baverage\b",
+    r"improv|declin",
+]
+
+
+def definitions_for(question: str) -> str:
+    """The definitions sheet cut to the terms the question names; empty when it names none."""
+    q = question.lower()
+    items = [item for item, trigger in zip(_ITEMS, DEFINITION_TRIGGERS, strict=True) if re.search(trigger, q)]
+    return _HEAD + "".join(items) + _ROUNDING if items else ""
+
+
+def reason_template_for(question: str) -> str:
+    """The reasoning prompt with the definitions the question names, or the plain reasoning prompt."""
+    defs = definitions_for(question)
+    return REASON_TEMPLATE.replace(_DEFS_ANCHOR, defs + _DEFS_ANCHOR) if defs else REASON_TEMPLATE
+
+
+_DEFS_ANCHOR = "- Only if a figure or fact the answer needs is missing"
+
 REASON_DEFS_TEMPLATE = REASON_TEMPLATE.replace(
     "- Only if a figure or fact the answer needs is missing", DEFINITIONS + "- Only if a figure or fact the answer needs is missing")
 assert REASON_DEFS_TEMPLATE != REASON_TEMPLATE

@@ -14,7 +14,8 @@ against 382 (Block) was marked wrong. Three pieces fix that:
 * ``python judging.py report RUN_DIR``: agreement and Cohen's kappa between the judges, every disagreement with
   the question, the reference and the final answer, and the **adjudicated** correctness: the verdict both judges
   agree on, and for a disagreement the hand verdict in ``outputs/adjudication.json`` (``{query_id: {"correct":
-  bool, "note": str}}``). A disagreement without a hand verdict is reported as unsettled and counted both ways
+  bool, "note": str}}``, now a list of ``{"answer_sha", "correct", "note"}`` per question: a hand verdict holds
+  for the exact answer it was given on). A disagreement without a hand verdict is reported as unsettled and counted both ways
   (lower and upper bound).
 
 An abstention is wrong whatever a judge says, as in the eval.
@@ -158,13 +159,14 @@ def summarise(rows: pd.DataFrame, adjudication: dict[str, dict[str, Any]] | None
         a, b = (wide[c].astype(bool) for c in wide.columns)
         agree = a == b
         adjudication = adjudication or {}
-        settled = {q: bool(adjudication[q]["correct"]) for q in wide.index[~agree] if q in adjudication}
-        unsettled = [q for q in wide.index[~agree] if q not in settled]
-        base = int((a & b).sum()) + sum(settled.values())
+        shas = adjudication.get("_shas", {})
+        settled_ = {q: v for q in wide.index[~agree] if (v := settled(adjudication, q, shas.get(q, ""))) is not None}
+        unsettled = [q for q in wide.index[~agree] if q not in settled_]
+        base = int((a & b).sum()) + sum(settled_.values())
         n = len(wide)
         out.update({"agreement": round(float(agree.mean()), 4), "kappa": kappa(a, b), "disagreements": int((~agree).sum()),
                     "only_" + wide.columns[0]: sorted(wide.index[a & ~b]), "only_" + wide.columns[1]: sorted(wide.index[b & ~a]),
-                    "adjudicated": {"settled": len(settled), "unsettled": unsettled,
+                    "adjudicated": {"settled": len(settled_), "unsettled": unsettled,
                                     "correct_low": base, "correct_high": base + len(unsettled), "of": n,
                                     "rate_low": round(base / n, 4), "rate_high": round((base + len(unsettled)) / n, 4)}})
     return out
@@ -174,6 +176,8 @@ def report(run_dir: Path, golden_path: Path | None) -> int:
     """Print the judge summary and every disagreement, with the adjudication applied."""
     rows = pd.read_json(run_dir / "judges.jsonl", lines=True)
     adjudication = json.loads(ADJUDICATION.read_text()) if ADJUDICATION.is_file() else {}
+    answers = pd.read_csv(run_dir / "per_question.csv").set_index("query_id")["answer"]
+    adjudication = {**adjudication, "_shas": {q: answer_sha(a) for q, a in answers.items()}}
     summary = summarise(rows, adjudication)
     print(json.dumps(summary, indent=1))
     golden_path = golden_path or HERE / "outputs" / "golden_dataset_v2.jsonl"
@@ -185,7 +189,8 @@ def report(run_dir: Path, golden_path: Path | None) -> int:
     reasons = rows.pivot(index="query_id", columns="judge", values="reason")
     for qid in wide.index[wide.nunique(axis=1) > 1]:
         g = golden[qid]
-        print(f"\n=== {qid} ({g['company']}, {g['question_type']})" + (f"  SETTLED: {adjudication[qid]}" if qid in adjudication else ""))
+        hand = settled(adjudication, qid, adjudication["_shas"].get(qid, ""))
+        print(f"\n=== {qid} ({g['company']}, {g['question_type']}) sha {adjudication['_shas'].get(qid)}" + (f"  SETTLED: {hand}" if hand is not None else ""))
         print("Q:", g["question"])
         print("REF:", g["golden_answer"])
         print("ANSWER:", final_answer("reason", str(per.loc[qid, "answer"]))[:800])
@@ -194,13 +199,38 @@ def report(run_dir: Path, golden_path: Path | None) -> int:
     return 0
 
 
-def final_verdicts(run_dir: Path, adjudication: dict[str, dict[str, Any]]) -> pd.DataFrame:
-    """Per question: each judge's verdict, and the adjudicated one (None where the judges disagree, unsettled)."""
+def answer_sha(answer: str) -> str:
+    """A short hash of an answer's final section, whitespace-normalised: what a hand verdict is tied to."""
+    import hashlib  # noqa: PLC0415
+
+    from readers import final_answer  # noqa: PLC0415
+
+    return hashlib.sha1(" ".join(final_answer("reason", str(answer)).split()).encode()).hexdigest()[:12]
+
+
+def settled(adjudication: dict[str, Any], qid: str, sha: str) -> bool | None:
+    """The hand verdict for this exact answer, or None. Entries are ``{qid: [{"answer_sha", "correct", "note"}, ...]}``."""
+    for entry in adjudication.get(qid, []):
+        if entry["answer_sha"] == sha:
+            return bool(entry["correct"])
+    return None
+
+
+def final_verdicts(run_dir: Path, adjudication: dict[str, Any]) -> pd.DataFrame:
+    """Per question: each judge's verdict, and the adjudicated one.
+
+    A hand verdict given on this exact answer wins, whatever the judges say (judges are not deterministic across
+    near-identical wordings); otherwise the judges' agreed verdict; otherwise None (a disagreement, unsettled).
+    """
     rows = pd.read_json(run_dir / "judges.jsonl", lines=True)
     wide = rows.pivot(index="query_id", columns="judge", values="correct").astype(bool)
     agree = wide.nunique(axis=1) == 1
-    wide["adjudicated"] = [bool(wide.loc[q].iloc[0]) if agree[q] else (adjudication[q]["correct"] if q in adjudication else None)
-                           for q in wide.index]
+    answers = pd.read_csv(run_dir / "per_question.csv").set_index("query_id")["answer"]
+    verdicts = []
+    for q in wide.index:
+        hand = settled(adjudication, q, answer_sha(answers[q]))
+        verdicts.append(hand if hand is not None else (bool(wide.loc[q].iloc[0]) if agree[q] else None))
+    wide["adjudicated"] = verdicts
     return wide
 
 

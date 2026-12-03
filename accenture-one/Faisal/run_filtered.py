@@ -14,6 +14,9 @@ runs, so his results stay untouched:
   section. The per-question ``answer`` column keeps the full reply, working included;
 * ``--reader defs`` is the reasoning reader with ``readers.DEFINITIONS`` (standard analyst formulas and a rounding
   rule) added before the abstention rule (Phase F);
+* ``--reader defs-scoped`` (step 3) gives the definitions sheet only to the questions the statement router added
+  pages for, and the plain reasoning reader to the rest; ``--reader defs-terms`` gives those questions only the
+  definitions whose terms they name;
 * ``--context {chunks,pages,pages_next}`` and ``--context-n N`` change what the reader sees (``context.py``,
   Phase D): the top N chunks, or the whole pages of the top N chunks. Retrieval and the scored top 10 stay
   as they are, so failure@10 and MRR are comparable across arms;
@@ -59,6 +62,9 @@ sys.path.insert(0, str(DMITRY))
 
 import config  # noqa: E402  (Dmitry's config)
 
+#: Questions the statement router added pages for; ``--reader defs-scoped`` gives only these the definitions sheet.
+ROUTED: set[str] = set()
+
 
 def use_reasoning_reader(module, definitions: bool = False) -> None:  # noqa: ANN001 - the eval module
     """Patch the eval module's prompt, token limit, citation parser and abstention check, in place."""
@@ -76,6 +82,25 @@ def use_reasoning_reader(module, definitions: bool = False) -> None:  # noqa: AN
         return "exact" if is_abstention(final) else original_abstention(final, parsed)
 
     module.parse_inline, module.abstention = parse_final, abstention_final
+
+
+def use_scoped_definitions(module, terms: bool = False) -> None:  # noqa: ANN001 - the eval module
+    """Step 3: the definitions sheet only for questions the statement router added pages for (``ROUTED``).
+
+    Wraps the eval's ``build_prompt``, so the first answer and the retry's second answer use the same template.
+    With ``terms`` (``--reader defs-terms``), only the definitions whose terms the question names
+    (``readers.definitions_for``), and none when it names none.
+    """
+    from readers import REASON_DEFS_TEMPLATE, REASON_TEMPLATE, reason_template_for  # noqa: PLC0415
+
+    original = module.build_prompt
+
+    def build_prompt(question, evidence, template, max_chars):  # noqa: ANN001, ANN202
+        if template is REASON_TEMPLATE and question in ROUTED:
+            template = reason_template_for(question) if terms else REASON_DEFS_TEMPLATE
+        return original(question, evidence, template, max_chars)
+
+    module.build_prompt = build_prompt
 
 
 def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: str, rewrite: bool = False,  # noqa: ANN001
@@ -150,6 +175,8 @@ def use_context(module, mode: str, n: int | None, rerank: str | None, strategy: 
                         "union": st.needed(asked) | llm_needs.get(q.query_id, set())}[needs]
                 routed = [(doc, p) for p in st.statement_pages(doc, asked, verified=statements == "verified", want=want)]
                 n_routed[0] += bool(routed)
+                if routed:
+                    ROUTED.add(q.question)
             evidence = build_context(stamped, hits, mode, n, routed, page_chunk)
             out[q.query_id] = (Retrieval(r.result, hits[: config.K]), evidence, time.perf_counter() - began)
         if reranker:
@@ -172,7 +199,8 @@ def main() -> int:
     ap.add_argument("command", choices=("run", "compare"))
     ap.add_argument("--out", default="filtered", help="output folder under outputs/")
     ap.add_argument("--dataset", type=Path, default=None, help="golden dataset jsonl")
-    ap.add_argument("--reader", choices=("inline", "reason", "defs"), default="inline", help="generation prompt")
+    ap.add_argument("--reader", choices=("inline", "reason", "defs", "defs-scoped", "defs-terms"), default="inline",
+                    help="generation prompt; defs-scoped adds the definitions sheet only where the statement router fired")
     ap.add_argument("--context", choices=("chunks", "pages", "pages_next", "hybrid"), default="chunks", help="what the reader sees")
     ap.add_argument("--context-n", type=int, default=None, help="chunks shown, or chunks whose pages are shown")
     ap.add_argument("--rewrite", action="store_true", help="fuse dense rankings of the question and rewritten queries")
@@ -198,8 +226,12 @@ def main() -> int:
     if args.command == "run":
         from eval import run_rag_eval  # noqa: PLC0415
 
-        if args.reader in ("reason", "defs"):
+        if args.reader in ("reason", "defs", "defs-scoped", "defs-terms"):
             use_reasoning_reader(run_rag_eval, definitions=args.reader == "defs")
+        if args.reader in ("defs-scoped", "defs-terms"):
+            if not args.statements:
+                ap.error(f"--reader {args.reader} needs --statements: the router decides where the sheet applies")
+            use_scoped_definitions(run_rag_eval, terms=args.reader == "defs-terms")
         if args.retry and args.context == "chunks":
             ap.error("--retry adds whole pages: use it with a page context (e.g. --context hybrid)")
         if args.context != "chunks" or args.context_n not in (None, config.K) or args.rerank or args.rewrite or args.statements:
