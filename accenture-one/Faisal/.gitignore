@@ -1,0 +1,15 @@
+# Local response cache, chunk memo, latencies, and ingest logs: rebuildable, and the
+# cache holds FinanceBench (CC BY-NC 4.0) text, so it is never committed.
+outputs/cache/
+outputs/logs/
+
+# Filtered reruns: keep only the scores.json summaries (per-question files hold model answers and filing text).
+outputs/filtered*/**/per_question.csv
+outputs/filtered*/**/*.jsonl
+outputs/filtered*/**/smoke/
+outputs/oracle*/**/per_question.csv
+outputs/oracle_smoke/
+# Every pipeline run folder (filtered*, d*_*, e_*): only scores.json / comparison.json are kept.
+outputs/*/rag_eval/**/per_question.csv
+outputs/*/rag_eval/**/*.jsonl
+outputs/*/rag_eval/**/smoke/

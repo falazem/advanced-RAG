@@ -1,0 +1,196 @@
+{
+ "strategy": "plain",
+ "reranker": "BAAI/bge-reranker-base",
+ "questions": 150,
+ "covered": 149,
+ "arms": {
+  "dense": {
+   "fail@10": 0.4027,
+   "rr": 0.2993,
+   "hit@20": 0.7517,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.5101,
+   "pages5_any": 0.4497,
+   "pages5_all": 0.3758
+  },
+  "bm25": {
+   "fail@10": 0.6577,
+   "rr": 0.1594,
+   "hit@20": 0.4899,
+   "hit@50": 0.698,
+   "all_pages@10": 0.2953,
+   "pages5_any": 0.2282,
+   "pages5_all": 0.2081
+  },
+  "rrf": {
+   "fail@10": 0.4497,
+   "rr": 0.262,
+   "hit@20": 0.7248,
+   "hit@50": 0.8523,
+   "all_pages@10": 0.4899,
+   "pages5_any": 0.3826,
+   "pages5_all": 0.3423
+  },
+  "rerank_dense": {
+   "fail@10": 0.3624,
+   "rr": 0.3557,
+   "hit@20": 0.7987,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.5638,
+   "pages5_any": 0.5168,
+   "pages5_all": 0.4362
+  },
+  "rerank_rrf": {
+   "fail@10": 0.3691,
+   "rr": 0.3562,
+   "hit@20": 0.7651,
+   "hit@50": 0.8523,
+   "all_pages@10": 0.5772,
+   "pages5_any": 0.4899,
+   "pages5_all": 0.4228
+  },
+  "rw_multi": {
+   "fail@10": 0.2886,
+   "rr": 0.4042,
+   "hit@20": 0.8188,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.6376,
+   "pages5_any": 0.5839,
+   "pages5_all": 0.5034
+  },
+  "rerank_rw_multi": {
+   "fail@10": 0.3289,
+   "rr": 0.3695,
+   "hit@20": 0.8054,
+   "hit@50": 0.8859,
+   "all_pages@10": 0.5973,
+   "pages5_any": 0.5235,
+   "pages5_all": 0.4631
+  },
+  "rw_multi+rerank_dense": {
+   "fail@10": 0.2483,
+   "rr": 0.4136,
+   "hit@20": 0.8389,
+   "hit@50": 0.8926,
+   "all_pages@10": 0.6577,
+   "pages5_any": 0.5772,
+   "pages5_all": 0.5101
+  }
+ },
+ "by_type": {
+  "dense": {
+   "domain-relevant": {
+    "fail@10": 0.62,
+    "rr": 0.1437
+   },
+   "metrics-generated": {
+    "fail@10": 0.24,
+    "rr": 0.3861
+   },
+   "novel-generated": {
+    "fail@10": 0.3469,
+    "rr": 0.3695
+   }
+  },
+  "bm25": {
+   "domain-relevant": {
+    "fail@10": 0.78,
+    "rr": 0.0962
+   },
+   "metrics-generated": {
+    "fail@10": 0.7,
+    "rr": 0.0859
+   },
+   "novel-generated": {
+    "fail@10": 0.4898,
+    "rr": 0.2989
+   }
+  },
+  "rrf": {
+   "domain-relevant": {
+    "fail@10": 0.62,
+    "rr": 0.1348
+   },
+   "metrics-generated": {
+    "fail@10": 0.36,
+    "rr": 0.3035
+   },
+   "novel-generated": {
+    "fail@10": 0.3673,
+    "rr": 0.3494
+   }
+  },
+  "rerank_dense": {
+   "domain-relevant": {
+    "fail@10": 0.54,
+    "rr": 0.1573
+   },
+   "metrics-generated": {
+    "fail@10": 0.2,
+    "rr": 0.4867
+   },
+   "novel-generated": {
+    "fail@10": 0.3469,
+    "rr": 0.4246
+   }
+  },
+  "rerank_rrf": {
+   "domain-relevant": {
+    "fail@10": 0.56,
+    "rr": 0.1668
+   },
+   "metrics-generated": {
+    "fail@10": 0.22,
+    "rr": 0.5028
+   },
+   "novel-generated": {
+    "fail@10": 0.3265,
+    "rr": 0.3999
+   }
+  },
+  "rw_multi": {
+   "domain-relevant": {
+    "fail@10": 0.48,
+    "rr": 0.2267
+   },
+   "metrics-generated": {
+    "fail@10": 0.08,
+    "rr": 0.5907
+   },
+   "novel-generated": {
+    "fail@10": 0.3061,
+    "rr": 0.3949
+   }
+  },
+  "rerank_rw_multi": {
+   "domain-relevant": {
+    "fail@10": 0.56,
+    "rr": 0.1433
+   },
+   "metrics-generated": {
+    "fail@10": 0.14,
+    "rr": 0.5291
+   },
+   "novel-generated": {
+    "fail@10": 0.2857,
+    "rr": 0.4376
+   }
+  },
+  "rw_multi+rerank_dense": {
+   "domain-relevant": {
+    "fail@10": 0.36,
+    "rr": 0.2142
+   },
+   "metrics-generated": {
+    "fail@10": 0.08,
+    "rr": 0.5796
+   },
+   "novel-generated": {
+    "fail@10": 0.3061,
+    "rr": 0.4479
+   }
+  }
+ },
+ "rerank_pairs_scored_this_run": 0,
+ "rerank_seconds_this_run": 0.0
+}

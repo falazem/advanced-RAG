@@ -1,0 +1,172 @@
+{
+ "financebench_id_00566": [
+  {
+   "answer_sha": "df9bdd016c71",
+   "run": "g_judged_v1",
+   "correct": false,
+   "note": "Verizon debt: direction right, but the stated totals use long-term debt maturing within one year (9,813) instead of debt maturing within one year (9,963); implied decrease $379M vs $229M on the balance sheet. Policy: a right conclusion with a stated figure outside tolerance is wrong. Settled by the user 2026-12-03."
+  }
+ ],
+ "financebench_id_00005": [
+  {
+   "answer_sha": "e327f4621663",
+   "run": "g_judged_v1",
+   "correct": true,
+   "note": "Corning working capital: yes, $2,278M under the standard definition (total current assets - total current liabilities); the reference's $831M uses a nonstandard operating-only definition the question does not state. Settled by the user 2026-12-03."
+  },
+  {
+   "answer_sha": "eb36c278f5e3",
+   "run": "j_defs_scoped",
+   "correct": true,
+   "note": "Corning: same substance as the settled g_judged_v1 answer (positive, $2,278M under the standard definition); both judges said wrong this time. Policy re-applied 2026-12-03."
+  },
+  {
+   "answer_sha": "9154684acfa9",
+   "run": "j_defs_terms",
+   "correct": true,
+   "note": "Corning: same substance as the settled answer (positive, $2,278M, standard definition). Policy re-applied 2026-12-03."
+  },
+  {
+   "answer_sha": "86674dfdf27f",
+   "run": "k_flash_v1",
+   "correct": true,
+   "note": "policy: standard working-capital definition (all current assets/liabilities) is right"
+  },
+  {
+   "answer_sha": "88f39d15a2b0",
+   "run": "l_longcontext_v1",
+   "correct": true,
+   "note": "policy: standard working-capital definition is right ($2,278M, same as the pipeline answer)"
+  }
+ ],
+ "financebench_id_00215": [
+  {
+   "answer_sha": "77046e8bd4c7",
+   "run": "g_judged_v1",
+   "correct": true,
+   "note": "Verizon capital intensity: right conclusion with valid grounded metrics (PP&E share of assets, capex) instead of the reference's assets/revenue ratio. Settled by the user 2026-12-03."
+  },
+  {
+   "answer_sha": "ef8a81f3dae6",
+   "run": "k_flash_v1",
+   "correct": true,
+   "note": "policy: a different valid capital-intensity metric is right"
+  },
+  {
+   "answer_sha": "c639811e7dde",
+   "run": "l_longcontext_v1",
+   "correct": true,
+   "note": "policy: a different valid capital-intensity metric (capex, PP&E) is right"
+  }
+ ],
+ "financebench_id_00685": [
+  {
+   "answer_sha": "5b1087eb1144",
+   "run": "g_judged_v1",
+   "correct": false,
+   "note": "Best Buy margins: answered from the 2017 10-K (FY2015-2017) instead of the FY2023 10-K; the matching conclusion is luck (a retrieval miss on a question with no year). Settled by the user 2026-12-03."
+  },
+  {
+   "answer_sha": "4219e5183f50",
+   "run": "j_defs_scoped",
+   "correct": false,
+   "note": "Best Buy margins: same substance as the settled answer (FY2015-2017 figures from the 2017 10-K). Policy re-applied 2026-12-03."
+  },
+  {
+   "answer_sha": "ef09f0fd92f8",
+   "run": "j_defs_terms",
+   "correct": false,
+   "note": "Best Buy margins: same substance as the settled answer (FY2015-2017 figures). Policy re-applied 2026-12-03."
+  },
+  {
+   "answer_sha": "8f39782a984f",
+   "run": "k_flash_v1",
+   "correct": false,
+   "note": "policy: wrong period (FY2015-2017, not FY2022-2023)"
+  }
+ ],
+ "financebench_id_01254": [
+  {
+   "answer_sha": "2bac3378662b",
+   "run": "g_judged_v1",
+   "correct": true,
+   "note": "MGM dividends: 'yes, $4,048 thousand' matches 'Dividends paid to common shareholders (4,048)' in the 2022 cash flow statement (page 61); Claude's 'unsupported' came from the judge prompt's 1,200-character source truncation. Settled on the filing evidence 2026-12-03."
+  }
+ ],
+ "financebench_id_10420": [
+  {
+   "answer_sha": "81b4a817242c",
+   "run": "g_judged_v1",
+   "correct": false,
+   "note": "AES ROA: hedges between -1.42% and -1.53%; the primary value rounds to -0.01, not the reference -0.02. Hedged answers are not credited. Settled 2026-12-03."
+  },
+  {
+   "answer_sha": "3290c929b38e",
+   "run": "k_flash_v1",
+   "correct": false,
+   "note": "policy: hedged between -0.01 and -0.02"
+  }
+ ],
+ "financebench_id_00678": [
+  {
+   "answer_sha": "162cbd333a18",
+   "run": "j_defs_scoped",
+   "correct": false,
+   "note": "Boeing gross margin: improving, 5.3% right, but the stated 2021 margin 4.90% is outside tolerance of the reference 4.8% (actual 4.84%). Policy: a stated figure outside tolerance is wrong. 2026-12-03."
+  }
+ ],
+ "financebench_id_08135": [
+  {
+   "answer_sha": "c69951e71c35",
+   "run": "j_defs_scoped",
+   "correct": true,
+   "note": "Amazon revenue growth: 31.1% vs reference 30.8%, within the 1% tolerance rule (the working miscomputed it). Tolerance rule applied 2026-12-03."
+  }
+ ],
+ "financebench_id_01226": [
+  {
+   "answer_sha": "9d615c8f9737",
+   "run": "k_flash_v1",
+   "correct": true,
+   "note": "same substance as the pipeline answer both judges accepted: 1.7-pt decline, raw materials, special items"
+  }
+ ],
+ "financebench_id_01936": [
+  {
+   "answer_sha": "961ea28e33b6",
+   "run": "k_flash_v1",
+   "correct": true,
+   "note": "$81M employee of $93M total is the 87% share; nature and purpose stated"
+  }
+ ],
+ "financebench_id_05718": [
+  {
+   "answer_sha": "f1f7251fcfe4",
+   "run": "k_flash_v1",
+   "correct": true,
+   "note": "same figure ($389M) as the pipeline answer both judges accepted"
+  },
+  {
+   "answer_sha": "978b25575cf6",
+   "run": "l_longcontext_v1",
+   "correct": true,
+   "note": "same figure ($389M) as the pipeline answer both judges accepted"
+  }
+ ],
+ "financebench_id_00790": [
+  {
+   "answer_sha": "2dc16fff0e51",
+   "run": "l_longcontext_v1",
+   "correct": true,
+   "note": "policy: a different valid capital-intensity basis (PP&E, leases, capex) is right"
+  }
+ ],
+ "financebench_id_04209": [
+  {
+   "answer_sha": "5b5dacc05575",
+   "run": "l_longcontext_v1",
+   "correct": true,
+   "note": "exact match ($59,268M); the second judge returned no verdict"
+  }
+ ]
+}

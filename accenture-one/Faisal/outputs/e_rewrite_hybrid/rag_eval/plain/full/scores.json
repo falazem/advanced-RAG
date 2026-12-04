@@ -1,0 +1,276 @@
+{
+  "run": "full",
+  "generated_at": "2026-12-02T19:01:47Z",
+  "seconds": 833.2,
+  "config": {
+    "corpus": "FinanceBench open sample, 84 filings",
+    "dataset_commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb",
+    "chunking": {
+      "strategy": "plain",
+      "max_chars": null
+    },
+    "chunks": 41322,
+    "embedder": "BAAI/bge-small-en-v1.5",
+    "k": 10,
+    "filter_level": "full",
+    "scope": "metadata filter, level full: company, fiscal_year, doc_type, fiscal_quarter, filing_date",
+    "parser": {
+      "model": "gemini-3.5-flash-lite",
+      "max_tokens": 300,
+      "fields": [
+        "company",
+        "fiscal_year",
+        "doc_type",
+        "fiscal_quarter",
+        "filing_date"
+      ]
+    },
+    "generation": {
+      "model": "gemini-3.5-flash-lite",
+      "style": "inline",
+      "template": "INLINE_TEMPLATE",
+      "temperature": 0,
+      "max_tokens": 2048
+    },
+    "judge": {
+      "model": "gemini-3.8-flash",
+      "temperature": 0
+    },
+    "model_roles": {
+      "family": "google",
+      "embeddings": "BAAI/bge-small-en-v1.5",
+      "generation": "gemini-3.5-flash-lite",
+      "judging": "gemini-3.8-flash",
+      "extraction": "gemini-3.5-flash-lite"
+    },
+    "ragas_version": "0.4.1",
+    "abstention": {
+      "exact": "Not stated in the provided sources.",
+      "markers": [
+        "not stated",
+        "not specified",
+        "not mentioned",
+        "not provided",
+        "not included",
+        "does not state",
+        "do not state",
+        "does not specify",
+        "does not mention",
+        "does not contain",
+        "do not contain",
+        "no information",
+        "cannot be determined",
+        "cannot answer",
+        "unable to answer",
+        "insufficient information"
+      ]
+    }
+  },
+  "inputs_sha256": {
+    "golden_dataset_v2.jsonl": "8b84d2d32dbfed67dfa359225ff935038fa313a156923100b6c7fde90361cf05",
+    "chunks": "a826869ff9352b96ac4aaddf14cc68febfa41b8c486248c6d0fb7593127ac0f1"
+  },
+  "counts": {
+    "questions": 215,
+    "answerable": 150,
+    "null": 65
+  },
+  "retrieval": {
+    "run": {
+      "k": 10,
+      "queries": 149,
+      "retrieval_failure_rate": 0.2886,
+      "hit_rate": 0.7114,
+      "recall_at_10": 0.3113,
+      "mrr": 0.4042,
+      "ndcg_at_10": 0.2748,
+      "doc_hit_at_10": 0.9867,
+      "uncovered": 1,
+      "retrieval_failure_rate_all": 0.2933,
+      "mrr_all": 0.4015
+    }
+  },
+  "filter": {
+    "questions": 150,
+    "gold_filing_survival": 0.9933,
+    "median_candidate_filings": 1.0,
+    "mean_candidate_filings": 1.98,
+    "relaxed_rate": 0.04,
+    "unfiltered_rate": 0.0067,
+    "dropped_counts": {
+      "fiscal_year": 2,
+      "fiscal_quarter": 1,
+      "filing_date": 3
+    },
+    "lost_query_ids": [
+      "financebench_id_00651"
+    ]
+  },
+  "parser_accuracy": {
+    "company": {
+      "right": 147,
+      "wrong": 0,
+      "empty": 3
+    },
+    "fiscal_year": {
+      "right": 136,
+      "wrong": 3,
+      "empty": 11
+    },
+    "doc_type": {
+      "right": 8,
+      "wrong": 0,
+      "empty": 142
+    },
+    "fiscal_quarter": {
+      "right": 17,
+      "wrong": 1,
+      "empty": 132
+    },
+    "filing_date": {
+      "right": 3,
+      "wrong": 3,
+      "empty": 144
+    }
+  },
+  "answer_correctness": {
+    "correct": 96,
+    "of": 150,
+    "rate": 0.64,
+    "rate_on_attempted": 0.8649,
+    "judge_failures": [],
+    "judge_grounded_rate": 0.76
+  },
+  "ragas": {
+    "rows_scored": 111,
+    "rows_excluded_abstained": 39,
+    "rows_excluded_nonfinite": [],
+    "faithfulness": 0.9402,
+    "answer_relevancy": 0.8791,
+    "skipped": false
+  },
+  "citations": {
+    "alce_answerable": {
+      "answers_scored": 111,
+      "citations_scored": 256,
+      "precision_macro": 0.7629,
+      "precision_micro": 0.7148,
+      "recall_macro": 0.8033
+    },
+    "gold_page_precision": {
+      "answers_with_citations": 111,
+      "macro": 0.6066,
+      "micro": 0.5521,
+      "uncited_answers": 0
+    }
+  },
+  "abstention": {
+    "correct_abstention_rate": 0.9846,
+    "correct_abstentions": 64,
+    "of_nulls": 65,
+    "by_null_type": {
+      "nonexistent_segment": {
+        "abstained": 16,
+        "of": 16
+      },
+      "out_of_scope": {
+        "abstained": 15,
+        "of": 15
+      },
+      "unreported_line_item": {
+        "abstained": 16,
+        "of": 17
+      },
+      "wrong_fiscal_year": {
+        "abstained": 17,
+        "of": 17
+      }
+    },
+    "false_abstention_rate": 0.26,
+    "signals": {
+      "exact": 102,
+      "marker": 1
+    },
+    "null_detection": {
+      "null_queries": 65,
+      "answerable_queries": 150,
+      "abstain_precision": 0.6214,
+      "abstain_recall": 0.9846,
+      "false_answer_rate": 0.0154
+    }
+  },
+  "cost_latency": {
+    "generation_cost_per_question_usd": {
+      "mean": 0.0044,
+      "median": 0.0044,
+      "p95": null,
+      "total": 0.9484,
+      "measured": 215
+    },
+    "parse_cost_per_question_usd": {
+      "mean": 0.0003,
+      "median": 0.0003,
+      "p95": null,
+      "total": 0.0621,
+      "measured": 215
+    },
+    "total_cost_per_question_usd": {
+      "mean": 0.0047,
+      "median": 0.0047,
+      "p95": null,
+      "total": 1.0105,
+      "measured": 215
+    },
+    "generation_latency_s": {
+      "mean": 0.9754,
+      "median": 0.908,
+      "p95": 1.475,
+      "total": null,
+      "measured": 215
+    },
+    "parse_latency_s": {
+      "mean": 0.6795,
+      "median": 0.613,
+      "p95": null,
+      "total": null,
+      "measured": 215
+    },
+    "retrieval_latency_s": {
+      "mean": 0.9212,
+      "median": 0.8435,
+      "p95": null,
+      "total": null,
+      "measured": 215
+    },
+    "this_run_live_calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "live_calls": 0,
+        "cache_hits": 215,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "failed_attempts": 0,
+        "live_cost_usd": 0.0
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "live_calls": 210,
+        "cache_hits": 5,
+        "prompt_tokens": 2794000,
+        "completion_tokens": 35615,
+        "failed_attempts": 0,
+        "live_cost_usd": 0.9272
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "live_calls": 741,
+        "cache_hits": 82,
+        "prompt_tokens": 3114647,
+        "completion_tokens": 106881,
+        "failed_attempts": 0,
+        "live_cost_usd": 2.7368
+      }
+    ],
+    "spend_report": "live calls this process: $3.6746 (cap $12.00)\nthis run, estimated   est. $0.00 over 0 models\nkey budget: not shown in the committed output"
+  }
+}

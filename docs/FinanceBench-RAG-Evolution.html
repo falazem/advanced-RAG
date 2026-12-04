@@ -1,0 +1,561 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>FinanceBench RAG Evolution</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Serif:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* Layout: one reading column; a wide metrics table that scrolls in its own box; numbered technique cards follow the table's row numbers. */
+:root {
+  --bg: #f5f6f8;
+  --paper: #ffffff;
+  --ink: #17202b;
+  --muted: #586373;
+  --rule: #dce1e7;
+  --accent: #1d5c96;
+  --accent-soft: #e7eef6;
+  --good: #1f7a4d;
+  --good-soft: #e6f3ec;
+  --bad: #a3402a;
+  --quote: #f2f4f7;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --grid: #e6e9ee;
+  --font-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141a; --paper: #171d25; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #29313c;
+    --accent: #80b3e6; --accent-soft: #1e2b3a; --good: #6cc79a; --good-soft: #17302a; --bad: #e98f78;
+    --quote: #1d242e; --series-1: #338ced; --series-2: #e76624; --grid: #252d38; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141a; --paper: #171d25; --ink: #e4e8ee; --muted: #9aa5b3; --rule: #29313c;
+  --accent: #80b3e6; --accent-soft: #1e2b3a; --good: #6cc79a; --good-soft: #17302a; --bad: #e98f78;
+  --quote: #1d242e; --series-1: #338ced; --series-2: #e76624; --grid: #252d38; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15.5px; line-height: 1.62;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 36px 72px;
+}
+.wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 28px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(28px, 4.4vw, 38px); line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 23px; line-height: 1.25; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h4 { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+p, ul, ol { margin: 0; max-width: 70ch; }
+ul, ol { padding-left: 20px; display: grid; gap: 6px; }
+.lede { color: var(--muted); font-size: 17px; max-width: 64ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { font-family: var(--font-mono); font-size: 13px; background: var(--accent-soft); border-radius: 6px; padding: 5px 11px; font-variant-numeric: tabular-nums; }
+.chip b { color: var(--accent); font-weight: 500; }
+section { display: grid; gap: 14px; min-width: 0; }
+.panel { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 24px; display: grid; gap: 14px; min-width: 0; }
+.note { color: var(--muted); font-size: 13.5px; }
+code { font-family: var(--font-mono); font-size: 13px; }
+strong { font-weight: 600; }
+
+/* metric glossary */
+.glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 22px; }
+.glossary div { display: grid; gap: 2px; min-width: 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; color: var(--muted); font-size: 14px; }
+.dir { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+
+/* table */
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; background: var(--paper); position: sticky; top: 0; }
+td.num, th.num { text-align: right; }
+td.step { white-space: normal; min-width: 230px; }
+td.step a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--muted); }
+td.step a:hover { color: var(--accent); border-color: var(--accent); }
+td.n { color: var(--muted); font-family: var(--font-mono); }
+tr:last-child td { border-bottom: none; }
+tr.final td { background: var(--good-soft); font-weight: 600; }
+tr.final td.step a { color: var(--good); }
+
+/* chart */
+.chart-wrap { display: grid; gap: 10px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw-bar { width: 12px; height: 12px; border-radius: 3px; background: var(--series-1); }
+.sw-line { width: 18px; height: 2px; background: var(--series-2); position: relative; }
+.sw-line::after { content: ""; position: absolute; left: 5px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--series-2); box-shadow: 0 0 0 2px var(--paper); }
+.chart { position: relative; min-width: 0; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.chart .val { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .hit:focus { outline: none; }
+.chart .hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 190px; max-width: 260px; z-index: 2; }
+.tip b { display: block; margin-bottom: 4px; font-weight: 600; }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tip .row span:last-child { color: var(--ink); }
+
+/* technique cards */
+.tech { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 24px; display: grid; gap: 14px; min-width: 0; scroll-margin-top: 16px; }
+.tech.final { border-color: var(--good); }
+.tech-head { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+.badge { font-family: var(--font-mono); font-size: 14px; font-weight: 500; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.tech.final .badge { background: var(--good-soft); color: var(--good); }
+.tech-head p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.analogy { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; color: var(--muted); font-style: italic; font-family: var(--font-display); font-size: 16px; }
+.example { background: var(--quote); border-radius: 8px; padding: 14px 16px; display: grid; gap: 8px; min-width: 0; }
+.example .q { font-weight: 600; }
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ba > div { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; font-size: 14px; display: grid; gap: 4px; min-width: 0; }
+.ba .lbl { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+.ba .before .lbl { color: var(--bad); }
+.ba .after .lbl { color: var(--good); }
+.mono { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+.effect { display: flex; flex-wrap: wrap; gap: 8px; }
+.effect span { font-family: var(--font-mono); font-size: 12.5px; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) { .ba { grid-template-columns: 1fr; } .panel, .tech { padding: 18px 16px; } }
+footer { color: var(--muted); font-size: 13px; }
+
+/* configuration */
+.models { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.model { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.model .mname { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.model .mono { color: var(--accent); }
+.model ul { font-size: 14px; color: var(--muted); margin-top: 6px; gap: 3px; }
+.tag { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; text-transform: none; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+table.spec td { white-space: normal; }
+table.spec td:nth-child(1) { font-weight: 600; white-space: nowrap; }
+table.spec td:nth-child(3) { min-width: 200px; }
+table.spec td:nth-child(4) { color: var(--muted); min-width: 240px; }
+table.cost tr.total td { font-weight: 600; background: var(--good-soft); }
+table.cost td:nth-child(1) { white-space: normal; min-width: 210px; }
+table.cost td:nth-child(3), table.cost td:nth-child(4) { min-width: 0; color: var(--ink); }
+table.spec tr.grp td { background: var(--accent-soft); color: var(--accent); font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Vector Institute · Advanced RAG Bootcamp · FinanceBench</div>
+    <h1>How the FinanceBench answering system improved, step by step</h1>
+    <p class="lede">The task: answer financial-analyst questions about 84 company filings (annual reports, quarterly reports, earnings releases) by finding the right passages and writing a cited answer. We started from a plain search-and-answer setup and added ten techniques, one at a time, measuring each on the same 150 questions.</p>
+    <div class="chips">
+      <span class="chip">Correct answers <b>20% → 76%</b></span>
+      <span class="chip">Wrongly says “not stated” <b>75% → 11%</b></span>
+      <span class="chip">Search misses the evidence <b>62% → 25%</b></span>
+      <span class="chip">Cost per question <b>$0.0012 → $0.0080</b></span>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="read-h">
+    <h2 id="read-h">What the numbers mean</h2>
+    <p>Every question has a reference answer written by finance experts and the page of the filing where the evidence is. A further 50 to 65 questions are deliberately <strong>unanswerable</strong>, for example a year the filings don't cover, to check that the system says so instead of inventing an answer.</p>
+    <dl class="glossary">
+      <div><dt>Correct answers <span class="dir">higher is better</span></dt><dd>Share of the 150 answerable questions answered correctly, as judged by an AI judge comparing with the reference answer. A “not stated” counts as wrong.</dd></div>
+      <div><dt>Wrongly says “not stated” <span class="dir">lower is better</span></dt><dd>How often the system gives up on a question that can be answered.</dd></div>
+      <div><dt>Search misses (failure@10) <span class="dir">lower is better</span></dt><dd>How often none of the 10 passages the search ranks first comes from the page holding the evidence.</dd></div>
+      <div><dt>Rank of evidence (MRR) <span class="dir">higher is better</span></dt><dd>How near the top the first evidence passage appears: 1.0 means always first, 0.5 means second on average.</dd></div>
+      <div><dt>Faithfulness (RAGAS) <span class="dir">higher is better</span></dt><dd>Share of the claims in an answer that are supported by the passages the system was shown, so no made-up facts. Scored on answered questions only.</dd></div>
+      <div><dt>Answer relevancy (RAGAS) <span class="dir">higher is better</span></dt><dd>How directly the answer addresses the question asked, rather than something nearby.</dd></div>
+      <div><dt>Citation precision (ALCE) <span class="dir">higher is better</span></dt><dd>When the answer cites a source like [3], how often that source really supports the sentence.</dd></div>
+      <div><dt>Unanswerables declined <span class="dir">higher is better</span></dt><dd>Out of the unanswerable questions, how many the system correctly refused. This is the safety guard.</dd></div>
+      <div><dt>Latency and cost <span class="dir">lower is better</span></dt><dd>Average seconds and US dollars of AI-model calls per question, for the whole system (see the note under the table).</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="evo-h">
+    <h2 id="evo-h">The evolution</h2>
+    <div class="panel chart-wrap">
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw-bar"></i>Correct answers</span>
+        <span><i class="sw-line"></i>Wrongly says “not stated”</span>
+      </div>
+      <div class="chart" id="chart" role="img" aria-label="Bar chart: correct answers rise from 20% at step 1 to 76% at step 10, while wrongly saying not stated falls from 75% to 11%. The table below has every value."></div>
+      <p class="note">Step numbers match the table rows and the explanations below. Hover or tab onto a step for its values.</p>
+    </div>
+
+    <div class="tbl" tabindex="0" aria-label="Metrics for each step">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Technique added</th>
+            <th class="num">Correct</th><th class="num">Wrongly “not stated”</th>
+            <th class="num">Search misses</th><th class="num">MRR</th>
+            <th class="num">Faithful&shy;ness</th><th class="num">Answer relevancy</th><th class="num">Citation precision</th>
+            <th class="num">Unanswer&shy;ables declined</th>
+            <th class="num">Avg latency</th><th class="num">Cost / question</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="note" style="display:grid;gap:6px;max-width:80ch">
+      <p><strong>Judging.</strong> Steps 1–8 were scored by one AI judge (Gemini 3.8 Flash). From step 9, two judges from different companies (Gemini and Claude) score every answer with a rounding tolerance, and their few disagreements are settled by hand under one written policy. Step 8's 73% held up under the stricter scoring.</p>
+      <p><strong>Latency</strong> is the average time to produce one answer, adding up every step run one after another on our 8-core workspace with no GPU. From step 5 it includes the reranker, 8.9 seconds per question on this CPU, which is most of the total; a GPU would cut that sharply. The retry in step 10 adds 6.3 seconds on average. The full breakdown is in the next section.</p>
+      <p><strong>Cost</strong> is what it costs to generate one answer: every AI-model call the system makes for a question (reading the question, rewriting searches, answering, and the retry). It leaves out the judges, RAGAS and the citation checks, which belong to the evaluation and not to the system, and one-time setup (tagging statement pages cost about $0.05 for all 84 filings).</p>
+      <p><strong>Faithfulness, relevancy and citations</strong> are scored only on answered questions. The baseline answered just 37 questions, the ones it found easiest, while the final system answers 134, so the early scores come from an easier set.</p>
+    </div>
+  </section>
+
+
+  <section aria-labelledby="cost-h" id="cost">
+    <h2 id="cost-h">What one answer costs: the full accounting</h2>
+    <p>Everything the final system (step 10) does to answer one question, averaged over 200 questions. The judges, RAGAS and the citation checks are left out: they grade the system and are not part of it.</p>
+    <div class="tbl" tabindex="0" aria-label="Cost and latency of one answer, by component">
+      <table class="spec cost">
+        <thead><tr><th>Component</th><th>Runs on</th><th class="num">How often per question</th><th class="num">Avg latency</th><th class="num">Avg cost</th><th class="num">Share of time</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="6">Every question</td></tr>
+          <tr><td>Read the question (metadata filter)</td><td>Gemini 3.5 Flash-Lite</td><td class="num">1 call</td><td class="num">0.65 s</td><td class="num">$0.00030</td><td class="num">4%</td></tr>
+          <tr><td>Rewrite into searches</td><td>Gemini 3.5 Flash-Lite</td><td class="num">1 call</td><td class="num">0.65 s</td><td class="num">$0.00016</td><td class="num">4%</td></tr>
+          <tr><td>Search: embed, filtered search, pages, router</td><td>Local CPU + Qdrant</td><td class="num">2.2 searches</td><td class="num">0.72 s</td><td class="num">free</td><td class="num">4%</td></tr>
+          <tr><td>Rerank the top 50</td><td>BGE reranker, local CPU</td><td class="num">50 pairs</td><td class="num">8.91 s</td><td class="num">free</td><td class="num">48%</td></tr>
+          <tr><td>Write the answer</td><td>Gemini 3.5 Flash-Lite</td><td class="num">1 call</td><td class="num">1.18 s</td><td class="num">$0.00563</td><td class="num">6%</td></tr>
+          <tr class="grp"><td colspan="6">Only when the first answer is “not stated” (68 of 200 questions)</td></tr>
+          <tr><td>Retry: write new searches</td><td>Gemini 3.5 Flash-Lite</td><td class="num">0.34 calls</td><td class="num">0.25 s</td><td class="num">$0.00007</td><td class="num">1%</td></tr>
+          <tr><td>Retry: search</td><td>Local CPU + Qdrant</td><td class="num">0.77 searches</td><td class="num">0.32 s</td><td class="num">free</td><td class="num">2%</td></tr>
+          <tr><td>Retry: rerank</td><td>BGE reranker, local CPU</td><td class="num">30.5 pairs</td><td class="num">5.44 s</td><td class="num">free</td><td class="num">30%</td></tr>
+          <tr><td>Retry: answer again</td><td>Gemini 3.5 Flash-Lite</td><td class="num">0.29 calls</td><td class="num">0.30 s</td><td class="num">$0.00181</td><td class="num">2%</td></tr>
+          <tr class="total"><td>Total per answer</td><td></td><td></td><td class="num">18.4 s</td><td class="num">$0.0080</td><td class="num">100%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note" style="display:grid;gap:6px;max-width:80ch">
+      <p><strong>Where the money goes:</strong> writing the answer is 93% of the cost, because the model reads a median of about 17,800 tokens of pages per question. Everything else is small.</p>
+      <p><strong>Where the time goes:</strong> the reranker, run on a CPU, is 14.3 of the 18.4 seconds. A GPU would remove most of that, and reading the question and rewriting it could run at the same time. A question that triggers the retry waits about 18 seconds longer than average.</p>
+      <p><strong>How it was measured:</strong></p>
+      <ul>
+        <li><strong>Model calls:</strong> each call's recorded time when it was first made, and its tokens at the provider's rates.</li>
+        <li><strong>Reranker:</strong> the runs reuse saved reranker scores, so its time was measured separately, on 50 real chunks per question (0.18 s a pair).</li>
+        <li><strong>Retry searches:</strong> estimated at 0.42 s each, the time the pipeline shows per added search.</li>
+      </ul>
+      <p><strong>With the bigger model</strong> (Gemini 3.8 Flash) writing the answers, the same system costs $0.0198 and takes 24.4 seconds per answer.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="tech-h">
+    <h2 id="tech-h">The techniques, one by one</h2>
+    <p class="note">Each example is a real question from the benchmark, with the system's real answers before and after the technique was added.</p>
+
+    <article class="tech" id="t1">
+      <div class="tech-head"><span class="badge">1</span><div><h3>Baseline: meaning-based search over plain text chunks</h3><p>The starting point, the standard textbook RAG setup.</p></div></div>
+      <p>The 84 filings (about 11,700 pages) are cut into 41,322 <strong>chunks</strong> of 1,200 characters each, roughly a paragraph or a third of a table. Each chunk is turned into a list of numbers that captures its meaning (an <strong>embedding</strong>). When a question comes in, it is turned into the same kind of list, and the search returns the 10 chunks whose meaning is closest. This is called <strong>dense retrieval</strong>. An AI model then writes an answer using only those 10 chunks, citing them like [3]. If the answer is not in them, it must reply “Not stated in the provided sources.”</p>
+      <p class="analogy">Think of a library where every report has been cut into index cards, shuffled together, and searched by topic. You get ten cards that sound right, but they can come from any report and any year.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“What is the FY2018 capital expenditure amount (in USD millions) for 3M?”</p>
+        <p>The ten cards mixed 3M's 2018 annual report with its 2022 annual report, a 2023 quarterly report and even a Costco report. None was the cash flow statement where capital expenditure is listed.</p>
+        <div class="ba"><div class="before"><span class="lbl">Answer</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">Reference</span>$1,577 million</div></div>
+      </div>
+      <p>Across the benchmark the system answered only 37 of 150 questions, and was right on 81% of those. So the problem was finding the evidence, not using it.</p>
+      <div class="effect"><span>Correct 20%</span><span>Search misses 62%</span><span>“Not stated” 75%</span></div>
+    </article>
+
+    <article class="tech" id="t2">
+      <div class="tech-head"><span class="badge">2</span><div><h3>Metadata filter: search only the right filing</h3><p>Built by a teammate (Dmitry), merged and reproduced here.</p></div></div>
+      <p>Before searching, a small AI model reads the question and pulls out the <strong>company, fiscal year, document type, quarter and filing date</strong> it mentions. These labels are attached to every chunk of every filing, so the search can then be restricted to the filings that match. If a label cannot be matched, it is relaxed rather than returning nothing.</p>
+      <p class="analogy">Go to the right shelf and take down the right report first, then look for the page.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">The same 3M question: “What is the FY2018 capital expenditure amount for 3M?”</p>
+        <p>The model reads “3M” and “FY2018”, so only one filing is searched: 3M's 2018 annual report.</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After</span>“3M's capital expenditures for purchases of property, plant, and equipment were $1,577 million in FY2018.” ✔</div></div>
+      </div>
+      <p>The filter keeps the correct filing for 99.3% of questions, and usually narrows the search to a single filing.</p>
+      <div class="effect"><span>Correct 20% → 31%</span><span>Search misses 62% → 40%</span><span>Fixed 21, broke 3</span></div>
+    </article>
+
+    <article class="tech" id="t3">
+      <div class="tech-head"><span class="badge">3</span><div><h3>Reasoning prompt: show your working</h3><p>A change to the instructions given to the answering model.</p></div></div>
+      <p>The original instructions told the model to state only facts written in the sources. Many FinanceBench questions need a small calculation (a change, a ratio, an average), and the result itself is never printed, so the model kept saying “not stated”. The new instructions ask it to first write a short <strong>Working</strong> section that lists the figures it found, with citations, and any calculation, and then give the answer. It may calculate, and on judgement questions (“is this company capital-intensive?”) it must reach a conclusion.</p>
+      <p class="analogy">Like a maths exam that gives marks for the working: the student stops leaving blanks just because the final number isn't printed in the textbook.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“How much has the effective tax rate of Corning changed between FY2021 and FY2022?”</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After</span><span class="mono">Working: FY2021 rate 20.2% [2][6]; FY2022 rate 22.9% [2]; 22.9 − 20.2 = 2.7</span>Answer: the rate rose by 2.7 percentage points. ✔</div></div>
+      </div>
+      <p>The two rates were in the sources all along; only the difference was missing. Given the exact evidence pages, the same model with this prompt scores 79%, which became the ceiling to aim for.</p>
+      <div class="effect"><span>Correct 31% → 38%</span><span>“Not stated” 61% → 51%</span><span>Faithfulness 0.90 → 0.91</span></div>
+    </article>
+
+    <article class="tech" id="t4">
+      <div class="tech-head"><span class="badge">4</span><div><h3>Whole pages instead of chunks</h3><p>The biggest single improvement.</p></div></div>
+      <p>Cutting a page into 1,200-character chunks often splits a financial table: one chunk has the column headings (which year is which), the next has the numbers, or a table is cut halfway down. The search still found the right place, but the model saw only fragments. Now, for each of the top 5 chunks, the model gets the <strong>whole page</strong> the chunk came from, plus the <strong>next page</strong>, because financial statements often run onto a second page.</p>
+      <p class="analogy">Instead of handing someone a torn-off strip of a spreadsheet, hand them the full sheet and the one after it.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“What is the FY2017 operating cash flow ratio for Adobe? (cash from operations ÷ total current liabilities)”</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources. The chunks touched both statements but held neither figure whole.</div><div class="after"><span class="lbl">After</span><span class="mono">Cash from operations $2,912,853K [5]; total current liabilities $3,527,457K [8]; ratio = 0.83</span>✔ (reference: 0.83)</div></div>
+      </div>
+      <div class="effect"><span>Correct 38% → 55%</span><span>“Not stated” 51% → 35%</span><span>Fixed 30, broke 5</span><span>Cost $0.0019 → $0.0035</span></div>
+    </article>
+
+    <article class="tech" id="t5">
+      <div class="tech-head"><span class="badge">5</span><div><h3>Reranker, with a hybrid of pages and chunks</h3><p>A second, more careful search pass, and a mixed context.</p></div></div>
+      <p>The first search is fast but rough: it compares the question and each chunk separately, as two lists of numbers. A <strong>reranker</strong> is a second model that reads the question and a chunk <em>together</em> and scores how well the chunk answers it. That is far more accurate but too slow to run on all 41,000 chunks, so we run it on the 50 best candidates from the first search and re-sort them.</p>
+      <p>At the same time the context became a <strong>hybrid</strong>: whole pages for the top 5 results (good for tables), plus 10 more individual chunks from further down the list (good for questions whose answer is a sentence somewhere in the report). Pages win the numerical questions and chunks win the descriptive ones, so we keep both.</p>
+      <p class="analogy">A quick skim of the catalogue to shortlist 50 cards, then a careful read of each to put the best ones on top.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“What is the FY2017–FY2019 three-year average of capital expenditure as a % of revenue for Activision Blizzard?”</p>
+        <p>Before, the evidence page wasn't in the top 10 at all. After reranking, it was ranked first.</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After</span><span class="mono">Capex 155 / 131 / 116; revenue 7,017 / 7,500 / 6,489; yearly 2.2%, 1.7%, 1.8%</span>Average 1.9%. ✔</div></div>
+      </div>
+      <div class="effect"><span>Correct 55% → 60%</span><span>Search misses 40% → 36%</span><span>“Not stated” 35% → 26%</span><span>+8.9 s per question on CPU</span></div>
+    </article>
+
+    <article class="tech" id="t6">
+      <div class="tech-head"><span class="badge">6</span><div><h3>Query rewriting, fused with the reranker</h3><p>Search in the filing's own words.</p></div></div>
+      <p>Analysts ask in concepts (“fixed asset turnover”, “quick ratio”, “a healthy liquidity profile”), but filings are written in line items (“Property and equipment, net”, “Total current liabilities”). A search for the concept often misses the table. So a small AI model rewrites each question into <strong>one to three searches</strong>, each naming the financial statement and the line items needed.</p>
+      <p>Each search produces its own ranked list, and the reranker produces another. They are combined with <strong>reciprocal rank fusion</strong>: a passage gets points for ranking high in any list, so one that several lists agree on rises to the top.</p>
+      <p class="analogy">Like translating “how liquid is the company?” into “bring me the balance sheet lines for cash, receivables and current liabilities”, then asking several librarians and taking the books most of them pick.</p>
+      <div class="example">
+        <h4>Example 1</h4>
+        <p class="q">“What is the FY2019 fixed asset turnover ratio for Activision Blizzard? (revenue ÷ average PP&amp;E)”</p>
+        <p>Rewritten searches: <span class="mono">“Activision Blizzard 2019 consolidated statements of operations revenue”</span> and <span class="mono">“Activision Blizzard 2018 and 2019 consolidated balance sheets property and equipment net”</span>.</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Used a wrong PP&amp;E figure ($485M, from a different table): 16.92. ✘</div><div class="after"><span class="lbl">After</span>Found the balance sheet: PP&amp;E $253M and $282M, average $267.5M; 6,489 ÷ 267.5 = 24.26. ✔</div></div>
+        <h4>Example 2</h4>
+        <p>“Does 3M have a healthy liquidity profile based on its quick ratio for Q2 FY2023?” becomes <span class="mono">“3M Q2 2023 consolidated balance sheet cash and cash equivalents marketable securities accounts receivable and total current liabilities”</span>, which are exactly the lines the quick ratio is built from.</p>
+      </div>
+      <div class="effect"><span>Correct 60% → 65%</span><span>Search misses 36% → 25%</span><span>MRR 0.36 → 0.41</span><span>+1 small model call</span></div>
+    </article>
+
+    <article class="tech" id="t7">
+      <div class="tech-head"><span class="badge">7</span><div><h3>Twenty extra chunks instead of ten</h3><p>A wider net for descriptive questions.</p></div></div>
+      <p>Descriptive questions (legal cases, what drove a change, which regions the company operates in) are answered by a sentence that can sit anywhere in a 200-page report. We doubled the extra chunks added after the whole pages, from 10 to 20. We also tried 45: it scored slightly higher but produced more confident wrong answers, so 20 was kept.</p>
+      <p class="analogy">Reading a few more search results before concluding there is nothing there.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“Has Boeing reported any materially important ongoing legal battles from FY2022?”</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After</span>“Yes: multiple legal actions stemming from the 2018 Lion Air Flight 610 and 2019 Ethiopian Airlines Flight 302 accidents.” ✔</div></div>
+      </div>
+      <div class="effect"><span>Correct 65% → 67%</span><span>“Not stated” 24% → 23%</span><span>Cost $0.0048 → $0.0059</span></div>
+    </article>
+
+    <article class="tech" id="t8">
+      <div class="tech-head"><span class="badge">8</span><div><h3>Statement router: add the financial statements a question needs</h3><p>Domain knowledge built into retrieval.</p></div></div>
+      <p>Over half (53%) of all evidence pages in FinanceBench are one of three pages: the <strong>balance sheet</strong> (what the company owns and owes), the <strong>income statement</strong> (revenue, costs, profit) and the <strong>cash flow statement</strong> (cash in and out). Many ratios need two of them at once, and search often brought back one but not the other.</p>
+      <ul>
+        <li><strong>When the filings are loaded</strong>, every page is scored by how many standard line items it contains (“Total current assets”, “Cost of sales”, “Net cash provided by operating activities”), and each filing's three statement pages are tagged.</li>
+        <li><strong>When a question comes in</strong>, a list of analyst vocabulary decides which statements it needs: “inventory turnover” needs the income statement (cost of goods sold) and the balance sheet (inventory); “free cash flow” needs the cash flow statement.</li>
+        <li><strong>Those pages are added directly</strong> to what the model sees, whatever the search found. This works on pages, so no extra labels are needed on chunks.</li>
+        <li><strong>Safety rule:</strong> if the filter could not find the fiscal year the question asks about, the router stays off. Otherwise it could hand over another year's statements and the model would answer the wrong year.</li>
+      </ul>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“What is Kraft Heinz's FY2019 inventory turnover ratio? (cost of goods sold ÷ average inventory)”</p>
+        <div class="ba"><div class="before"><span class="lbl">Before</span>Not stated in the provided sources. Search brought one statement, not both.</div><div class="after"><span class="lbl">After</span><span class="mono">COGS $16,830M (income statement); inventory $2,667M and $2,721M (balance sheet); 16,830 ÷ 2,694 = 6.25</span>✔ (reference: 6.25)</div></div>
+      </div>
+      <div class="effect"><span>Correct 67% → 73%</span><span>“Not stated” 23% → 15%</span><span>Test split: fixed 8, broke 1 (p = 0.039)</span><span>No extra model calls</span></div>
+    </article>
+
+    <article class="tech" id="t9">
+      <div class="tech-head"><span class="badge">9</span><div><h3>AI-verified statement tags (and stricter scoring)</h3><p>Checking the router's labels, and checking the judge.</p></div></div>
+      <p>The router's page tags came from counting line items, so we asked an AI model to look at every tagged page and say whether it really is the company's main balance sheet, income statement or cash flow statement. It agreed with 228 of 237 tags. The 9 errors followed patterns:</p>
+      <ul>
+        <li><strong>A bank looks different.</strong> JPMorgan's statements share few line items with an industrial company's, so the tagger picked the parent-company-only statements and a segment note instead of the consolidated ones.</li>
+        <li><strong>Look-alike pages.</strong> For Amcor it picked a balance sheet for a group of subsidiaries (a “Deed of Cross Guarantee” note) instead of the group's main balance sheet.</li>
+      </ul>
+      <p>The verifier replaced each wrong tag with the right page, or dropped it, at a one-time cost of about $0.05 for all 84 filings. It even found JPMorgan's cash flow statement, which the PDF converter had read as plain text rather than a table.</p>
+      <div class="example">
+        <h4>Example</h4>
+        <p class="q">“What is Amcor's quick ratio?”</p>
+        <p>Before, the router handed over the subsidiaries' balance sheet. After, the model receives the group's real balance sheet. It still applied a different textbook formula than the reference, so the score did not move, but the input is now right.</p>
+      </div>
+      <p><strong>Stricter scoring, at the same step.</strong> One judge from the same AI family as the answering model can be lenient, so from here every answer is scored by two judges from different companies (Google's Gemini and Anthropic's Claude), with a rule that rounding differences are not errors. They agree on 144 of 150 answers. The 6 disagreements, typically a right conclusion supported by a different figure, are settled by hand under one written policy.</p>
+      <div class="effect"><span>Correct 73% (unchanged, now two judges)</span><span>“Not stated” 15% → 14%</span><span>Tag precision 96% → corrected</span></div>
+    </article>
+
+    <article class="tech final" id="t10">
+      <div class="tech-head"><span class="badge">10</span><div><h3>Retry before saying “not stated”</h3><p>The final system.</p></div></div>
+      <p>When the model gives up, its Working usually says what it could not find (“the FY2023 inventory drivers are not in the sources”). Instead of accepting that:</p>
+      <ol>
+        <li>a small AI model turns the Working into up to <strong>three new searches</strong> for the missing facts;</li>
+        <li>they are searched only within the filing the first search ranked top (searching the company's other filings led to wrong years), and reranked;</li>
+        <li>up to <strong>three new pages</strong> the model hasn't seen are added;</li>
+        <li>the model answers once more, and that answer is final.</li>
+      </ol>
+      <p>It runs on unanswerable questions too, and it answered none of them: all 42 retried unanswerables were still declined.</p>
+      <p class="analogy">A researcher who can't find a figure writes down exactly what's missing and makes one more targeted trip to the shelves before reporting back.</p>
+      <div class="example">
+        <h4>Example 1</h4>
+        <p class="q">“What drove the increase in Ulta Beauty's merchandise inventories at the end of FY2023?”</p>
+        <p>Retry searches: <span class="mono">“Ulta Beauty drivers of increase in merchandise inventories FY2023”</span>, <span class="mono">“… reasons for change fiscal 2023”</span>, <span class="mono">“… inventory increase explanation 2023 10-K”</span>. These found the evidence page in the earnings release.</p>
+        <div class="ba"><div class="before"><span class="lbl">First try</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After retry</span>“The $104.2M increase was driven by 47 new stores, inventory for new brand launches and expansions, and inventory cost increases.” ✔</div></div>
+        <h4>Example 2</h4>
+        <p class="q">“Are JPMorgan's gross margins historically consistent? If gross margin is not a relevant metric for a company like this, say so.”</p>
+        <div class="ba"><div class="before"><span class="lbl">First try</span>Not stated in the provided sources.</div><div class="after"><span class="lbl">After retry</span>“Gross margin is not a relevant metric for JPMorgan: it is a financial services company, not a business with a cost of goods sold.” ✔</div></div>
+      </div>
+      <div class="effect"><span>Correct 73% → 76%</span><span>Fixed 4, broke 0</span><span>“Not stated” 14% → 11%</span><span>+$0.0019 and +6.3 s per question on average</span></div>
+    </article>
+  </section>
+
+  <section aria-labelledby="cfg-h" id="config">
+    <h2 id="cfg-h">The winning configuration: models and settings</h2>
+    <p class="note">Everything below is the setup of step 10, the run that scored 76%. The only paid models are the Gemini calls; the embedding model and the reranker are open-source models that run locally.</p>
+
+    <div class="models">
+      <div class="model"><h4>Answering model</h4><p class="mname">Gemini 3.5 Flash-Lite</p><p class="mono">gemini-3.5-flash-lite</p>
+        <ul><li>Temperature 0 (same answer every time)</li><li>Up to 2,048 output tokens</li><li>Reasoning prompt: Working, then Answer with citations</li><li>Reads a median of about 17,800 tokens per question and writes about 180</li></ul></div>
+      <div class="model"><h4>Helper model</h4><p class="mname">Gemini 3.5 Flash-Lite</p><p class="mono">gemini-3.5-flash-lite</p>
+        <ul><li>Reads each question for the metadata filter</li><li>Writes the 1–3 rewritten searches</li><li>Writes the retry searches</li><li>Temperature 0, up to 300 output tokens</li></ul></div>
+      <div class="model"><h4>Embedding model</h4><p class="mname">BGE small, English v1.5</p><p class="mono">BAAI/bge-small-en-v1.5</p>
+        <ul><li>Open source, runs locally on CPU</li><li>Each chunk becomes 384 numbers</li><li>Stored in a Qdrant vector database</li><li>Similarity: dot product of normalized vectors (cosine)</li></ul></div>
+      <div class="model"><h4>Reranker</h4><p class="mname">BGE reranker, base</p><p class="mono">BAAI/bge-reranker-base</p>
+        <ul><li>Open source cross-encoder, runs locally on CPU</li><li>Re-scores the top 50 search results</li><li>Reads up to 512 tokens of question and chunk together</li><li>About 8.9 s per question on our 8-core CPU (0.18 s a pair)</li></ul></div>
+      <div class="model"><h4>Statement-tag checker</h4><p class="mname">Gemini 3.8 Flash</p><p class="mono">gemini-3.8-flash</p>
+        <ul><li>Runs once, when filings are loaded</li><li>Confirms each tagged page is the main balance sheet, income or cash flow statement</li><li>About $0.05 for all 84 filings</li></ul></div>
+      <div class="model"><h4>Judges <span class="tag">evaluation only</span></h4><p class="mname">Gemini 3.8 Flash + Claude Sonnet 5.5</p><p class="mono">gemini-3.8-flash · claude-sonnet-5-5</p>
+        <ul><li>Two families, temperature 0</li><li>Rounding tolerance: within 1%, or equal after rounding</li><li>RAGAS 0.4.1 and the citation checks use Gemini 3.8 Flash</li><li>Not part of the answering system</li></ul></div>
+    </div>
+
+    <div class="tbl" tabindex="0" aria-label="Settings of the winning configuration">
+      <table class="spec">
+        <thead><tr><th>Stage</th><th>Setting</th><th>Value</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="4">Documents and index</td></tr>
+          <tr><td>Parsing</td><td>PDF converter</td><td>Docling, with table structure</td><td>Turns each PDF page into text with tables kept as tables</td></tr>
+          <tr><td>Chunking</td><td>Chunk size / overlap</td><td>1,200 / 200 characters, plain</td><td>41,322 chunks from 84 filings (11,678 pages). Table-aware chunking tied, so plain was kept</td></tr>
+          <tr class="grp"><td colspan="4">Finding the evidence</td></tr>
+          <tr><td>Metadata filter</td><td>Fields</td><td>Company, fiscal year, document type, quarter, filing date</td><td>Search only matching filings; a field is relaxed if nothing matches</td></tr>
+          <tr><td>First search</td><td>Candidates per search</td><td>Top 50</td><td>Dense search returns 50 chunks for the reranker and the fusion to work on</td></tr>
+          <tr><td>Query rewriting</td><td>Searches per question</td><td>Question + 1 to 3 rewrites</td><td>Each rewrite names a statement and its line items</td></tr>
+          <tr><td>Fusion</td><td>Method</td><td>Reciprocal rank fusion, k = 60</td><td>Combines the search lists; a passage scores 1 / (60 + its rank) in each list</td></tr>
+          <tr><td>Reranking</td><td>Pool</td><td>Top 50 of the question's search</td><td>Re-sorted by the reranker, then fused with the rewrite lists</td></tr>
+          <tr><td>Scoring the search</td><td>k for failure@10 and MRR</td><td>k = 10</td><td>Search quality is judged on the top 10 results</td></tr>
+          <tr class="grp"><td colspan="4">What the answering model reads</td></tr>
+          <tr><td>Whole pages</td><td>Pages shown</td><td>Pages of the top 5 results, each with its next page</td><td>Up to 40,000 characters (about 10,000 tokens)</td></tr>
+          <tr><td>Extra chunks</td><td>Count</td><td>20</td><td>The next results whose pages aren't already shown</td></tr>
+          <tr><td>Statement router</td><td>Statements</td><td>Balance sheet, income statement, cash flow statement</td><td>Added when the question's wording needs them, up to 30,000 characters</td></tr>
+          <tr><td>Router</td><td>Need detection / year rule</td><td>Analyst-vocabulary word list; off if the fiscal year wasn't matched</td><td>Prevents handing over another year's statements</td></tr>
+          <tr class="grp"><td colspan="4">Retry before “not stated”</td></tr>
+          <tr><td>Trigger</td><td>When</td><td>The first answer is “not stated”</td><td>Runs on about a third of questions, unanswerable ones included</td></tr>
+          <tr><td>Searches</td><td>Count / scope</td><td>Up to 3; top 50 each, only in the top-ranked filing</td><td>Reranked, best 20 per search kept, fused by RRF</td></tr>
+          <tr><td>Added context</td><td>Pages</td><td>Up to 3 new pages, 20,000 characters</td><td>Pages the model hasn't seen; it answers once more, and that answer is final</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>Tried, and not part of the winning setup</h3>
+      <ul>
+        <li><strong>Table-aware chunks</strong> (whole tables as chunks): tied with plain chunks (31% against 31%), and worse once whole pages were used.</li>
+        <li><strong>Keyword search (BM25)</strong> alone or mixed with dense search: worse than dense search on these filings.</li>
+        <li><strong>45 extra chunks</strong> instead of 20: one point higher, but more confident wrong answers.</li>
+        <li><strong>A sheet of financial definitions</strong> in the prompt: fixed formula errors, but raised wrong answers and answered an unanswerable question.</li>
+        <li><strong>An AI model deciding which statements a question needs</strong>: same score with fewer pages added. This is the better production design, but it is not better on this benchmark.</li>
+        <li><strong>Contextual headers on chunks</strong>: skipped, since the filter and whole pages already give that context.</li>
+        <li><strong>A larger answering model</strong> (Gemini 3.8 Flash): 78%, not significantly better, at 2.5 times the cost ($0.0198 against $0.0080 per answer). It is kept as an option where safety matters most.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="ctx-h">
+    <h2 id="ctx-h">Where the final system stands</h2>
+    <ul>
+      <li><strong>The final system answers 76% correctly.</strong> The two judges alone give 74% and 78%. It declines 47 of 50 unanswerable questions (64 of 65 on the harder set), and gives a wrong answer on 11% of answerable questions.</li>
+      <li><strong>It is close to the ceiling.</strong> The same answering model, handed the exact evidence pages, scores 79%.</li>
+      <li><strong>A bigger answering model</strong> (Gemini 3.8 Flash) on the same system scores 78%, not significantly better. It is safer, though: it declines all 50 unanswerables and makes fewer wrong answers, at 2.5 times the cost ($0.0198 against $0.0080 per answer) and 24.4 against 18.4 seconds per answer.</li>
+      <li><strong>Skipping search entirely</strong>, by handing the model the whole correct filing (a median of about 119,000 tokens), scores 79%, again not significantly better. It makes more wrong answers (17%), costs about 5 times as much, and only works because it was told which filing to read.</li>
+      <li><strong>Read with care.</strong> There are only 150 questions, so differences of a few points are within noise. All 150 were studied while building the system, so 76% is a tuned figure; a fresh set of questions is needed for an independent estimate.</li>
+    </ul>
+  </section>
+
+  <footer>Data: FinanceBench open sample (Patronus AI, CC BY-NC 4.0), 150 answerable questions plus 50 to 65 unanswerable ones. Answering model: Gemini 3.5 Flash-Lite. Runs committed on branch <code>feature/eval-baseline-fa</code>.</footer>
+</div>
+
+<script>
+(function () {
+  // n, name, correct, notStated, miss, mrr, faith, rel, cite, declined, latency s, cost $
+  var R = [
+    [1, "Baseline: dense search over plain text chunks, all 84 filings", .200, .753, .617, .165, .893, .853, .692, "49 / 50", 0.7, .0012],
+    [2, "+ Metadata filter (company, year, document type)", .313, .607, .403, .299, .899, .836, .697, "49 / 50", 1.7, .0016],
+    [3, "+ Reasoning prompt (show your working)", .380, .507, .403, .299, .912, .878, .726, "63 / 65", 2.1, .0019],
+    [4, "+ Whole pages and the next page instead of chunks", .547, .353, .403, .299, .928, .880, .759, "64 / 65", 2.2, .0035],
+    [5, "+ Reranker, hybrid of pages and chunks", .600, .260, .362, .356, .868, .876, .759, "64 / 65", 11.0, .0046],
+    [6, "+ Query rewriting fused with the reranker", .653, .240, .248, .414, .889, .877, .757, "65 / 65", 12.1, .0048],
+    [7, "+ 20 extra chunks instead of 10", .673, .233, .248, .414, .894, .875, .767, "64 / 65", 12.3, .0059],
+    [8, "+ Statement router", .733, .147, .248, .414, .872, .869, .769, "64 / 65", 12.3, .0061],
+    [9, "+ AI-verified statement tags (two judges from here)", .733, .140, .248, .414, .865, .870, .767, "47 / 50", 12.1, .0061],
+    [10, "+ Retry before “not stated” (final)", .760, .107, .248, .414, .854, .869, .753, "47 / 50", 18.4, .0080]
+  ];
+  var pct = function (v) { return Math.round(v * 100) + "%"; };
+  var f3 = function (v) { return v.toFixed(3); };
+  var tb = document.getElementById("rows");
+  R.forEach(function (r) {
+    var tr = document.createElement("tr");
+    if (r[0] === 10) tr.className = "final";
+    tr.innerHTML = '<td class="n">' + r[0] + '</td><td class="step"><a href="#t' + r[0] + '">' + r[1] + '</a></td>' +
+      '<td class="num">' + pct(r[2]) + '</td><td class="num">' + pct(r[3]) + '</td><td class="num">' + pct(r[4]) + '</td>' +
+      '<td class="num">' + r[5].toFixed(2) + '</td><td class="num">' + f3(r[6]) + '</td><td class="num">' + f3(r[7]) + '</td>' +
+      '<td class="num">' + f3(r[8]) + '</td><td class="num">' + r[9] + '</td><td class="num">' + r[10].toFixed(1) + ' s</td>' +
+      '<td class="num">$' + r[11].toFixed(4) + '</td>';
+    tb.appendChild(tr);
+  });
+
+  // Chart: correctness bars + "not stated" line, one 0–100% axis.
+  var W = 720, H = 280, m = { l: 40, r: 12, t: 22, b: 30 };
+  var iw = W - m.l - m.r, ih = H - m.t - m.b, n = R.length, band = iw / n, bw = Math.min(38, band * 0.56);
+  var y = function (v) { return m.t + ih * (1 - v); };
+  var cx = function (i) { return m.l + band * i + band / 2; };
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  var s = "";
+  [0, .25, .5, .75, 1].forEach(function (v) {
+    s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--grid)" stroke-width="1"/>';
+    s += '<text x="' + (m.l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v * 100) + '%</text>';
+  });
+  R.forEach(function (r, i) {
+    var x = cx(i) - bw / 2, top = y(r[2]), base = y(0), rad = 4;
+    s += '<path d="M' + x + ',' + base + 'V' + (top + rad) + 'Q' + x + ',' + top + ' ' + (x + rad) + ',' + top + 'H' + (x + bw - rad) +
+      'Q' + (x + bw) + ',' + top + ' ' + (x + bw) + ',' + (top + rad) + 'V' + base + 'Z" fill="var(--series-1)"/>';
+    s += '<text x="' + cx(i) + '" y="' + (H - 10) + '" text-anchor="middle">' + r[0] + '</text>';
+  });
+  var pts = R.map(function (r, i) { return cx(i) + "," + y(r[3]); }).join(" ");
+  s += '<polyline points="' + pts + '" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round"/>';
+  R.forEach(function (r, i) {
+    s += '<circle cx="' + cx(i) + '" cy="' + y(r[3]) + '" r="4.5" fill="var(--series-2)" stroke="var(--paper)" stroke-width="2"/>';
+  });
+  [0, n - 1].forEach(function (i) {
+    s += '<text class="val" x="' + cx(i) + '" y="' + (y(R[i][2]) - 8) + '" text-anchor="middle">' + pct(R[i][2]) + '</text>';
+  });
+  s += '<text class="val" x="' + (cx(0) + 10) + '" y="' + (y(R[0][3]) - 9) + '" text-anchor="start">' + pct(R[0][3]) + '</text>';
+  s += '<text class="val" x="' + (cx(n - 1) + 9) + '" y="' + (y(R[n - 1][3]) + 4) + '" text-anchor="start">' + pct(R[n - 1][3]) + '</text>';
+  R.forEach(function (r, i) {
+    s += '<rect class="hit" tabindex="0" data-i="' + i + '" x="' + (m.l + band * i) + '" y="' + m.t + '" width="' + band + '" height="' + ih + '" aria-label="Step ' + r[0] + ': ' + pct(r[2]) + ' correct, ' + pct(r[3]) + ' wrongly not stated"/>';
+  });
+  svg.innerHTML = s;
+  var box = document.getElementById("chart");
+  box.appendChild(svg);
+  var tip = document.createElement("div");
+  tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+  function show(i) {
+    var r = R[i];
+    tip.innerHTML = "<b>" + r[0] + ". " + r[1].replace(/^\+ /, "") + "</b>" +
+      '<div class="row"><span>Correct</span><span>' + pct(r[2]) + "</span></div>" +
+      '<div class="row"><span>Wrongly “not stated”</span><span>' + pct(r[3]) + "</span></div>" +
+      '<div class="row"><span>Search misses</span><span>' + pct(r[4]) + "</span></div>" +
+      '<div class="row"><span>Cost / latency</span><span>$' + r[11].toFixed(4) + " · " + r[10].toFixed(1) + " s</span></div>";
+    tip.hidden = false;
+    var scale = box.clientWidth / W, left = cx(i) * scale + 12, tw = tip.offsetWidth;
+    if (left + tw > box.clientWidth) left = cx(i) * scale - tw - 12;
+    tip.style.left = Math.max(0, left) + "px";
+    tip.style.top = Math.max(0, y(Math.max(r[2], r[3])) * scale - 10) + "px";
+  }
+  svg.querySelectorAll(".hit").forEach(function (h) {
+    var i = +h.getAttribute("data-i");
+    h.addEventListener("mouseenter", function () { show(i); });
+    h.addEventListener("focus", function () { show(i); });
+    h.addEventListener("mouseleave", function () { tip.hidden = true; });
+    h.addEventListener("blur", function () { tip.hidden = true; });
+    h.addEventListener("click", function () { show(i); });
+  });
+})();
+</script>
+
+</body></html>
